@@ -1,12 +1,12 @@
 # Mac hand-off prompt (after v0.11.0 / DualSlate)
 
 Paste everything below the line into Claude Code on the Mac, in a clone of
-`Namans12/dual_display`.
+`Namans12/DualSlate`.
 
 ---
 
 You are working on DualSlate (formerly "Extended Display"): a Galaxy Tab S9 Ultra used as a
-true extended display for a Windows PC or a Mac. Repo: this checkout of Namans12/dual_display.
+true extended display for a Windows PC or a Mac. Repo: this checkout of Namans12/DualSlate.
 Read README.md, CHANGELOG.md (the v0.11.0 entry), docs/mac.md and docs/protocol.md first.
 
 ## What changed on the Windows side (already done, verified on the tablet)

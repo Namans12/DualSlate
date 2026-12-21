@@ -8,7 +8,7 @@ Built and verified on a Samsung Galaxy Tab S9 Ultra (2960×1848) + Windows 11.
 
 **📖 Full step-by-step guide: [INSTALL.md](INSTALL.md)** (new-device setup, manual driver steps, packaging, troubleshooting).
 
-Quick version — with the installer **`DualSlateSetup-<version>.exe`** from [Releases](https://github.com/Namans12/dual_display/releases) (or a portable folder you build yourself, see INSTALL.md):
+Quick version — with the installer **`DualSlateSetup-<version>.exe`** from [Releases](https://github.com/Namans12/DualSlate/releases) (or a portable folder you build yourself, see INSTALL.md):
 
 1. Run **`DualSlateSetup-<version>.exe`** with "Install the virtual display driver" ticked. If it asks for a restart, restart once: the driver finishes installing by itself.
 2. On the tablet: turn on Developer Options and USB debugging, then connect the USB-C cable. The PC installs or updates the tablet app for you. For Wi-Fi only, install `DualSlate-<version>.apk` from Releases instead.
@@ -28,7 +28,7 @@ ExtendedDisplaySender.exe --bitrate 40000   # crisper text
 
 ## For Users — Mac
 
-Download **`ExtendedDisplay-<version>.dmg`** from [Releases](https://github.com/Namans12/dual_display/releases), drag **Extended Display** to Applications, open it (first time: right-click → Open, or System Settings → Privacy & Security → Open Anyway), grant the two permissions the window lists, and press **Start Streaming** — USB or Wi-Fi. Full guide, gestures, measurements and limits: [docs/mac.md](docs/mac.md).
+Download **`ExtendedDisplay-<version>.dmg`** from [Releases](https://github.com/Namans12/DualSlate/releases), drag **Extended Display** to Applications, open it (first time: right-click → Open, or System Settings → Privacy & Security → Open Anyway), grant the two permissions the window lists, and press **Start Streaming** — USB or Wi-Fi. Full guide, gestures, measurements and limits: [docs/mac.md](docs/mac.md).
 
 What the Mac host does: a native extended display at 2960×1848 and a real 60 fps, H.264/HEVC, USB and Wi-Fi with discovery, touch (tap, drag, two-finger scroll, two-finger right-click) and S Pen with pressure, desktop audio, optional pairing + AES-256-GCM, a settings window with first-run permissions and a clean Uninstall. Not possible on macOS: real multi-touch (pinch) and HDR.
 

@@ -7,7 +7,7 @@ AppName=DualSlate
 AppId=Extended Display
 AppVersion=0.11.0
 AppPublisher=Namans12
-AppPublisherURL=https://github.com/Namans12/dual_display
+AppPublisherURL=https://github.com/Namans12/DualSlate
 ; New installs go to DualSlate; upgrades keep their existing folder (UsePreviousAppDir).
 DefaultDirName={autopf}\DualSlate
 PrivilegesRequired=admin

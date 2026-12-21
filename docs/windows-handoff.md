@@ -1,7 +1,7 @@
 # Windows hand-off: what is left, and a prompt to do it
 
 Written 2026-11-15 from the Mac. The Mac side is finished, verified on device and released (v0.10.0). All of it is
-merged into **`main`** of `https://github.com/Namans12/dual_display.git`.
+merged into **`main`** of `https://github.com/Namans12/DualSlate.git`.
 
 ## What is left for the Windows laptop
 
@@ -81,7 +81,7 @@ Follow-up fixes:
 Open a Claude Code session in the cloned repo on Windows and paste this:
 
 ```text
-You are in a clone of https://github.com/Namans12/dual_display.git on my Windows laptop. Pull `main` first; all the
+You are in a clone of https://github.com/Namans12/DualSlate.git on my Windows laptop. Pull `main` first; all the
 work is merged there.
 
 Background. This project turns my Samsung Galaxy Tab S9 Ultra (SM-X910) into an extended display for a Windows PC or
