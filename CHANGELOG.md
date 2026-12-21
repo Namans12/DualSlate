@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **MIT License** (LICENSE), also installed with the app as LICENSE.txt.
+- **The shared signing key now exists** (fingerprint in docs/signing.md); tablet-app builds on any machine with it update each other. Switching an installed copy from the debug key needs one uninstall, which forgets the pairing code.
+
 ## v0.12.0 - 2026-12-22 (lower delay, smoother Wi-Fi, installer fixes)
 
 - **Lower delay.** Every frame's picture slice used to wait for the next frame's data before it

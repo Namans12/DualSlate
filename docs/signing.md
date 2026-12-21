@@ -43,6 +43,16 @@ People who installed the v0.11.0 APK from GitHub (debug-signed) need the same on
 uninstall when they move to the first release signed with this key. Say so in that release's
 notes.
 
+## The DualSlate key's fingerprint
+
+Created 2026-12-22. Any genuine DualSlate APK from v0.13.0 on is signed with this certificate (SHA-256, public, safe to share):
+
+```
+41:18:4E:21:51:1A:58:E4:A5:1A:E7:4F:87:87:EB:FE:EE:44:F4:5E:5E:92:31:A2:7B:D9:96:24:C5:3A:F0:C5
+```
+
+v0.12.0 and earlier were signed with the Windows PC's debug key.
+
 ## Check which key an APK has
 ```powershell
 & "$env:LOCALAPPDATA\Android\Sdk\build-tools\<version>\apksigner.bat" verify --print-certs android-receiver\app\build\outputs\apk\release\app-release.apk

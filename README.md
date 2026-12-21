@@ -103,6 +103,8 @@ See [docs/build.md](docs/build.md) for building each component and the full CLI,
 
 ## License and credits
 
+DualSlate is released under the [MIT License](LICENSE).
+
 DualSlate stands on other open-source work: the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) by VirtualDrivers (MIT), [FFmpeg](https://ffmpeg.org) (GPL build by [BtbN](https://github.com/BtbN/FFmpeg-Builds)) and Android's adb. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for their licenses and sources.
 
 ## Related Repositories
