@@ -73,7 +73,15 @@ Read these first:
    to 11, so the Mac app updates the tablet app over USB like Windows does.
    - The APK it bundles must be signed with the same key as the installed one (see Rules).
    - Simplest: bundle the release's `DualSlate-0.12.0.apk` instead of building one on the Mac.
-7. **Build the DMG.** Then, only after I approve, attach it to the GitHub release **v0.12.0**.
+7. **Build the new Mac app and install it on this Mac.**
+   - Build `DualSlate.app` and `DualSlate-0.12.0.dmg` with installers/mac/build-dmg.sh.
+   - Install it from the DMG into /Applications. Ask me before removing the old
+     "Extended Display.app": its permissions are tied to it.
+   - Open DualSlate and grant Screen Recording and Accessibility if macOS asks.
+   - Run the task 1 checks again with the installed app, not a dev build: USB and Wi-Fi,
+     picture, Stop, touch, S Pen (normal and flipped), audio, pairing.
+   - Report what you saw, with screenshots of the tablet (`adb exec-out screencap -p`).
+   - Only after I approve, attach the DMG to the GitHub release **v0.12.0**.
 8. **Update** CHANGELOG.md (v0.12.0: a Mac section) and docs/mac.md.
 
 ## Rules
