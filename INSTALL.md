@@ -220,7 +220,7 @@ Then either:
 | "No extended display found" | VDD not installed → run `Install-Driver.bat`, reboot. Check `Get-PnpDevice -FriendlyName '*Virtual Display Driver*'`. |
 | Black bars on the tablet | Resolution mismatch. After the first driver install, **reboot** so 2960×1848 loads. |
 | Washed‑out / over‑bright video | The SDR path auto‑disables Windows HDR on the virtual display; if you launched with `--hdr` on an SDR desktop, drop `--hdr`. |
-| Touch does nothing | Use app **v10** (bundled here; the sender installs or upgrades it over USB). Tap directly on a window/icon shown on the tablet (touch ≠ mouse cursor). |
+| Touch does nothing | Use app **v11** or newer (bundled here; the sender installs or upgrades it over USB). Tap directly on a window/icon shown on the tablet (touch ≠ mouse cursor). |
 | Wi‑Fi: tablet not found | PC + tablet on the **same** subnet; app open on the tablet; Wi‑Fi (not just USB) enabled on the tablet. |
 | Laggy over Wi‑Fi | Tick **Low‑latency UDP**; move to **5 GHz**; lower the bitrate (e.g. 15000). |
 | Encoder errors | Update GPU drivers; try `--encoder x264` (CPU) to isolate. |

@@ -40,8 +40,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("DualSlate")]
 [assembly: AssemblyCompany("Namans12")]
 [assembly: AssemblyDescription("DualSlate - use an Android tablet as an extended display")]
-[assembly: AssemblyVersion("0.11.1.0")]
-[assembly: AssemblyFileVersion("0.11.1.0")]
+[assembly: AssemblyVersion("0.12.0.0")]
+[assembly: AssemblyFileVersion("0.12.0.0")]
 
 namespace ExtendedDisplay
 {
@@ -762,7 +762,11 @@ namespace ExtendedDisplay
                     displayChangeTimer.Tick += (s, e) =>
                     {
                         displayChangeTimer.Stop();
-                        if (state == AppState.Ready && !closing)
+                        // Never while a sender runs that this window didn't start (e.g. one
+                        // started from a terminal): measured, cleaning up then switched its
+                        // screen off under it, four times in a row.
+                        if (state == AppState.Ready && !closing &&
+                            Process.GetProcessesByName("ExtendedDisplaySender").Length == 0)
                             ThreadPool.QueueUserWorkItem(_ => RunCleanup(3000));
                     };
                 }

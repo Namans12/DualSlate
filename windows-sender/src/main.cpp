@@ -969,7 +969,7 @@ bool adbWaitForDevice(const std::string& adb) {
 // presents each frame at once, re-detects the codec per connection (H.264 <->
 // HEVC without restarting the app), blanks the screen when the stream ends and
 // asks for the pairing code only when an encrypted stream needs it.
-constexpr int kRequiredAppVersion = 10;
+constexpr int kRequiredAppVersion = 11;
 
 void adbEnsureAppInstalled(const std::string& adb, const std::string& exeDir) {
     bool needInstall = true;

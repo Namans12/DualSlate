@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (branch dualslate-next)
+## v0.12.0 - 2026-12-22 (lower delay, smoother Wi-Fi, installer fixes)
 
 - **Lower delay.** Every frame's picture slice used to wait for the next frame's data before it
   was sent or decoded: measured 17-20 ms per frame on average, up to about 50 ms, on plaintext

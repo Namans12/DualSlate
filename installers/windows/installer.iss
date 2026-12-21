@@ -5,7 +5,7 @@
 AppName=DualSlate
 ; Same AppId as the releases named "Extended Display", so this upgrades them in place.
 AppId=Extended Display
-AppVersion=0.11.0
+AppVersion=0.12.0
 AppPublisher=Namans12
 AppPublisherURL=https://github.com/Namans12/DualSlate
 ; New installs go to DualSlate; upgrades keep their existing folder (UsePreviousAppDir).
@@ -42,7 +42,7 @@ Name: "{autodesktop}\DualSlate"; Filename: "{app}\DualSlate.exe"; Tasks: desktop
 Filename: "{app}\DualSlate.exe"; Description: "Launch DualSlate now"; Flags: nowait postinstall skipifsilent
 
 [InstallDelete]
-; The launcher was ExtendedDisplay.exe before 0.11.1.
+; The launcher was ExtendedDisplay.exe before 0.12.0.
 Type: files; Name: "{app}\ExtendedDisplay.exe"
 ; Shortcuts left by releases named "Extended Display".
 Type: files; Name: "{autoprograms}\Extended Display.lnk"
