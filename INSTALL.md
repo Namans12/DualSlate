@@ -19,7 +19,7 @@ runtimes to install:
 
 | File | Purpose |
 |------|---------|
-| `ExtendedDisplay.exe` | **Settings GUI** — the app you run. Picks options, starts/stops streaming, keeps the virtual display driver loaded while it is open. |
+| `DualSlate.exe` | **Settings GUI** — the app you run. Picks options, starts/stops streaming, keeps the virtual display driver loaded while it is open. |
 | `ExtendedDisplaySender.exe` | The streaming engine (the GUI launches this; can also be run directly with flags). |
 | `ffmpeg.exe` | GPU capture + H.264/HEVC encode (full GPL build with `ddagrab`). |
 | `platform-tools\adb.exe` | Talks to the tablet over USB. |
@@ -56,7 +56,7 @@ into Windows. Everything else just runs.
 1. On the tablet: Settings → About → tap *Build number* 7× to enable Developer
    options, then Developer options → enable **USB debugging**.
 2. Plug the tablet into the PC with USB‑C and tap **Allow** on the debugging prompt.
-3. Just run `ExtendedDisplay.exe` and Start — the sender installs and launches the
+3. Just run `DualSlate.exe` and Start — the sender installs and launches the
    app automatically.
 
 **Wi‑Fi only (no USB debugging):**
@@ -66,7 +66,7 @@ into Windows. Everything else just runs.
 
 ### Step 3 — Run it
 
-1. Double‑click **`ExtendedDisplay.exe`** and approve the UAC prompt. The settings
+1. Double‑click **`DualSlate.exe`** and approve the UAC prompt. The settings
    window opens:
 
    - **Connection:** USB (default) or Wi‑Fi
@@ -180,7 +180,7 @@ cmake --build build --config Release
 
 ```powershell
 windows-sender\launcher\build.ps1
-# -> windows-sender\launcher\ExtendedDisplay.exe  (uses csc from .NET Framework)
+# -> windows-sender\launcher\DualSlate.exe  (uses csc from .NET Framework)
 ```
 
 ### Build the Android app
@@ -209,7 +209,7 @@ Then either:
   # -> dist\DualSlateSetup.exe
   ```
   The installer bundles the payload, installs the VDD (optional task), and creates
-  Start‑menu/desktop shortcuts to `ExtendedDisplay.exe`.
+  Start‑menu/desktop shortcuts to `DualSlate.exe`.
 
 ---
 
@@ -220,7 +220,7 @@ Then either:
 | "No extended display found" | VDD not installed → run `Install-Driver.bat`, reboot. Check `Get-PnpDevice -FriendlyName '*Virtual Display Driver*'`. |
 | Black bars on the tablet | Resolution mismatch. After the first driver install, **reboot** so 2960×1848 loads. |
 | Washed‑out / over‑bright video | The SDR path auto‑disables Windows HDR on the virtual display; if you launched with `--hdr` on an SDR desktop, drop `--hdr`. |
-| Touch does nothing | Use app **v10** (bundled here; the sender installs or upgrades it over USB). Tap directly on a window/icon shown on the tablet (touch ≠ mouse cursor). |
+| Touch does nothing | Use app **v11** or newer (bundled here; the sender installs or upgrades it over USB). Tap directly on a window/icon shown on the tablet (touch ≠ mouse cursor). |
 | Wi‑Fi: tablet not found | PC + tablet on the **same** subnet; app open on the tablet; Wi‑Fi (not just USB) enabled on the tablet. |
 | Laggy over Wi‑Fi | Tick **Low‑latency UDP**; move to **5 GHz**; lower the bitrate (e.g. 15000). |
 | Encoder errors | Update GPU drivers; try `--encoder x264` (CPU) to isolate. |

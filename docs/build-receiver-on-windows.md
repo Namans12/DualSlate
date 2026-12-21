@@ -79,7 +79,7 @@ The receiver changes are on **`main`** (merged from the `mac` branch on 2026-11-
 Fresh clone:
 
 ```powershell
-git clone https://github.com/Namans12/dual_display.git
+git clone https://github.com/Namans12/DualSlate.git
 ```
 
 ```powershell
@@ -292,7 +292,7 @@ at hand, and ideally both.
 
 ### With the Windows host
 
-Run `ExtendedDisplay.exe` (installed copy, or a build from `windows-sender`), choose USB, and press **Start Streaming**.
+Run `DualSlate.exe` (installed copy, or a build from `windows-sender`), choose USB, and press **Start Streaming**.
 
 | Do this | Expect on the tablet |
 |---|---|
