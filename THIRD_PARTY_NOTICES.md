@@ -1,6 +1,6 @@
 # Third-party components
 
-DualSlate's own code is in this repository. The Windows installer also bundles the
+DualSlate's own code is in this repository, under the MIT License (see LICENSE). The Windows installer also bundles the
 components below, unmodified, each under its own license. None of them is part of
 DualSlate's source.
 

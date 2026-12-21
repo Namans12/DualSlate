@@ -29,6 +29,7 @@ Source: "payload\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs creat
 Source: "install-vdd.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "uninstall-vdd.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 ; Shortcuts point at the settings GUI (the recommended entry point). It manages

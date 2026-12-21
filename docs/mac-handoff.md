@@ -88,12 +88,13 @@ Read these first:
 - Work on a branch and open a PR. Never push to `main` directly, and never merge PRs yourself.
 - Ask before anything that deletes data on the tablet or changes my pairing code. Uninstalling
   the tablet app wipes the saved pairing key.
-- **APK signing** (docs/signing.md). The shared release key may not exist yet; I create it on
-  Windows with `android-receiver/make-signing-key.ps1` and copy `%USERPROFILE%\.dualslate` to
-  `~/.dualslate` on the Mac.
-  - Until then, the tablet's app is signed with the Windows PC's debug key, so an APK built on
-    the Mac will NOT install over it.
-  - Use the release APK, or ask me for the key folder, before building and installing an APK.
+- **APK signing** (docs/signing.md). The shared release key EXISTS (created 2026-12-22; its
+  SHA-256 is in docs/signing.md). I copy `%USERPROFILE%\.dualslate` from the Windows PC to
+  `~/.dualslate` on the Mac; ask me for it before building an APK.
+  - The v0.12.0 APK on the tablet is still signed with the Windows debug key. The first
+    key-signed APK needs ONE uninstall of the tablet app, which wipes the saved pairing code.
+    Ask me before doing that.
+  - Until I say the switch is done, bundle the release's `DualSlate-0.12.0.apk` in the DMG.
   - Check any APK with `apksigner verify --print-certs`: the shared key shows `CN=DualSlate`.
   - If `adb install -r` fails with INSTALL_FAILED_UPDATE_INCOMPATIBLE, stop and ask me. Do not
     uninstall.
