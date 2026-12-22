@@ -28,7 +28,7 @@ ExtendedDisplaySender.exe --bitrate 40000   # crisper text
 
 ## For Users — Mac
 
-Download **`ExtendedDisplay-<version>.dmg`** from [Releases](https://github.com/Namans12/DualSlate/releases), drag **Extended Display** to Applications, open it (first time: right-click → Open, or System Settings → Privacy & Security → Open Anyway), grant the two permissions the window lists, and press **Start Streaming** — USB or Wi-Fi. Full guide, gestures, measurements and limits: [docs/mac.md](docs/mac.md).
+Download **`DualSlate-<version>.dmg`** from [Releases](https://github.com/Namans12/DualSlate/releases), drag **DualSlate** to Applications, open it (first time: right-click → Open, or System Settings → Privacy & Security → Open Anyway), grant the two permissions the window lists, and press **Start Streaming** - USB or Wi-Fi. Over USB the app installs or updates the tablet app for you. Full guide, gestures, measurements and limits: [docs/mac.md](docs/mac.md).
 
 What the Mac host does: a native extended display at 2960×1848 and a real 60 fps, H.264/HEVC, USB and Wi-Fi with discovery, touch (tap, drag, two-finger scroll, two-finger right-click) and S Pen with pressure, desktop audio, optional pairing + AES-256-GCM, a settings window with first-run permissions and a clean Uninstall. Not possible on macOS: real multi-touch (pinch) and HDR.
 

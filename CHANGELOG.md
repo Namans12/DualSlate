@@ -52,6 +52,26 @@
 - **Docs:** FUTURE_FEATURES.md, THIRD_PARTY_NOTICES.md, a security reporting section, and
   README fixes.
 
+### Mac (DualSlate.app 0.12.0)
+
+- **Renamed to DualSlate:** `DualSlate.app` (window title, app menu, Dock name), `DualSlate-0.12.0.dmg`
+  with volume "DualSlate", and the virtual display's name. The bundle identifier and signing certificate
+  are unchanged, so the app keeps Extended Display.app's permissions, settings and pairing code (verified:
+  no permission prompt after installing).
+- **Lower delay on plaintext USB:** every frame now ends with an access-unit delimiter. Measured with the
+  tablet's hold statistics: frames' last NALs waited 19 ms on average (up to 38 ms) before; 0 ms after,
+  for H.264 and HEVC. Encrypted and UDP streams were already unaffected and are unchanged.
+- **Updates the tablet app:** the DMG bundles the release's `DualSlate-0.12.0.apk` and the app installs it
+  over USB when the tablet has versionCode < 11.
+- **Fixed:** the pairing-mismatch message pointed at a code box "at the top" of the tablet; it now says
+  "the code prompt on the tablet". User-facing text uses plain hyphens.
+- **Verified with tablet app 0.12.0** (USB and Wi-Fi): picture, Stop leaving the idle screen (Wi-Fi) or
+  the tablet's home screen (USB), touch, two-finger scroll and right-click, S Pen pressure and hover,
+  desktop audio, encrypted pairing with a wrong code, the right code and a saved code, and two sessions
+  in a row.
+- **Not done:** UDP parity on the Mac (the Mac app streams Wi-Fi over TCP by default; its UDP option
+  works as before without parity).
+
 ## v0.11.0 — 2026-11-20 (receiver v10 built + Windows host reworked, verified on device)
 
 Receiver **v10** (versionCode 10, versionName 0.11.0) built on Windows for the
