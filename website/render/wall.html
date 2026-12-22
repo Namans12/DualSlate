@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><style>
+body{margin:0;background:#000}
+.stage{position:relative;width:1660px;aspect-ratio:83/36;container-type:inline-size;overflow:hidden}
+/* one centimetre of the scene is 1.2048cqw */
+.wall{position:absolute;inset:0;--c:1.2048cqw;--cy:calc(153.6*var(--c));
+ background:
+  radial-gradient(circle at 50% var(--cy),#0a0524 0 calc(126*var(--c)),#110838 calc(133*var(--c)),#1c0f5c calc(137.6*var(--c)),#2a1786 calc(138*var(--c)),#0000 calc(138.06*var(--c))),
+  radial-gradient(ellipse calc(34*var(--c)) calc(15*var(--c)) at 50% calc(15.6*var(--c)),#ffb06acc,#ff8f5a66 26%,#c45ad04d 52%,#c45ad000),
+  radial-gradient(ellipse calc(40*var(--c)) calc(20*var(--c)) at 16% calc(17*var(--c)),#7a63f2cc,#7a63f266 45%,#7a63f200),
+  radial-gradient(ellipse calc(38*var(--c)) calc(20*var(--c)) at 86% calc(17*var(--c)),#3fd0c0b3,#2f9fc466 45%,#2f9fc400),
+  linear-gradient(#0d0730,#1d1163 calc(13.8*var(--c)),#3a259c calc(32.8*var(--c)))}
+.wall::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#8d78ff 8%,#d98cff 32%,#fff0cf 50%,#ffc7a0 58%,#8ff0e3 82%,#3fd0c0);
+ -webkit-mask:radial-gradient(circle at 50% var(--cy),#0000 calc(137.9*var(--c)),#000 calc(138*var(--c)),#0008 calc(138.12*var(--c)),#0003 calc(138.7*var(--c)),#0000 calc(141*var(--c)));mask:radial-gradient(circle at 50% var(--cy),#0000 calc(137.9*var(--c)),#000 calc(138*var(--c)),#0008 calc(138.12*var(--c)),#0003 calc(138.7*var(--c)),#0000 calc(141*var(--c)))}
+</style><div class=stage><div class=wall></div></div>

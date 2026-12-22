@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DualSlate: use your Android tablet as a second screen</title>
+<meta name="description" content="DualSlate extends your Windows PC or Mac desktop onto an Android tablet over USB-C or Wi-Fi, with touch, pen and sound. Free and open source.">
+<meta name="theme-color" content="#0B0722">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DualSlate">
+<meta property="og:description" content="Turn your Android tablet into a second screen for Windows or Mac. Free and open source.">
+<meta property="og:image" content="https://raw.githubusercontent.com/Namans12/DualSlate/main/website/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/geist-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg class="defs" width="0" height="0" aria-hidden="true">
+  <!-- The two glass areas of the render, in scene centimetres. The tablet's has its camera notch. -->
+  <clipPath id="screens" clipPathUnits="objectBoundingBox"><path transform="scale(.012048193 .027777778)" d="M9.21 1.6H38.89a.28.28 0 0 1 .28.28V20.22a.28.28 0 0 1-.28.28H9.21a.28.28 0 0 1-.28-.28V1.88a.28.28 0 0 1 .28-.28zM44.52 2.871H58.58C58.72 2.871 58.78 3.151 58.92 3.151H60.48C60.62 3.151 60.68 2.871 60.82 2.871H74.88a.52.52 0 0 1 .52.52V21.971a.52.52 0 0 1-.52.52H44.52a.52.52 0 0 1-.52-.52V3.391a.52.52 0 0 1 .52-.52z"/></clipPath>
+  <!-- The two demo apps. #tile is the smooth-cornered square that app icons use. -->
+  <path id="tile" d="M41.1 0c8.022 0 12.033 0 15.092 1.559a14.3 14.3 0 0 1 6.25 6.25C64 10.867 64 14.878 64 22.9v18.2c0 8.022 0 12.033-1.559 15.092a14.3 14.3 0 0 1-6.25 6.25C53.133 64 49.122 64 41.1 64H22.9c-8.022 0-12.033 0-15.092-1.559a14.3 14.3 0 0 1-6.25-6.25C0 53.133 0 49.122 0 41.1V22.9c0-8.022 0-12.033 1.559-15.092a14.3 14.3 0 0 1 6.25-6.25C10.867 0 14.878 0 22.9 0z"/>
+  <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFD056"/><stop offset="1" stop-color="#FF8A3D"/></linearGradient>
+  <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9D8BFF"/><stop offset="1" stop-color="#5A45D8"/></linearGradient>
+  <linearGradient id="sheet" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#E4DEFB"/></linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".6"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <symbol id="a-sketch" viewBox="-1 -1 66 66"><use href="#tile" fill="url(#amber)"/><use href="#tile" transform="translate(.8 .8) scale(.975)" fill="none" stroke="url(#rim)" stroke-width="1.4"/><path d="M30.5 48.4h15" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><g transform="translate(16.6 45.9) rotate(45)"><path d="M0 0L-6-12H6z" fill="#FFE3BE"/><path d="M0 0L-3-6H3z" fill="#2A1A66"/><path d="M-6-12V-37a6 6 0 0 1 12 0v25z" fill="#fff"/><path d="M2-12V-42.7A6 6 0 0 1 6-37v25z" fill="#F0E2EC"/></g></symbol>
+  <symbol id="a-notes" viewBox="-1 -1 66 66"><use href="#tile" fill="url(#violet)"/><use href="#tile" transform="translate(.8 .8) scale(.975)" fill="none" stroke="url(#rim)" stroke-width="1.4"/><path d="M22.5 13H36l11 11v21.5a5.5 5.5 0 0 1-5.5 5.5h-19a5.5 5.5 0 0 1-5.5-5.5v-27a5.5 5.5 0 0 1 5.5-5.5z" fill="url(#sheet)"/><path d="M36 13v7.5a3.5 3.5 0 0 0 3.5 3.5H47z" fill="#B5A6F8"/><path d="M25 33h14M25 41.5h8" stroke="#6F58EA" stroke-width="4.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><path d="M9 3h6v5H9z"/><path d="M7 8h10v5.500a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4zM12 17.500V21"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.500 9.500a12.300 12.300 0 0 1 17 0M6.800 13a7.600 7.600 0 0 1 10.400 0M10 16.400a3 3 0 0 1 4 0"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></symbol>
+  <symbol id="i-mac" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+  <symbol id="i-android" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.100 5.300a.6.6 0 0 1 .8.200l1.500 2.600a10 10 0 0 1 5.200 0l1.500-2.600a.6.6 0 0 1 1 .600l-1.400 2.500A9.500 9.500 0 0 1 21.500 17h-19a9.500 9.500 0 0 1 5.800-8.400L6.900 6.100a.6.6 0 0 1 .2-.800zM8 12.300a1.050 1.050 0 1 0 0 2.100 1.050 1.050 0 0 0 0-2.100zm8 0a1.050 1.050 0 1 0 0 2.100 1.050 1.050 0 0 0 0-2.100z"/></symbol>
+</svg>
+
+<div class="landing" id="top">
+  <header class="top">
+    <a class="brand" href="#top"><img src="logo.svg" width="38" height="38" alt="">DualSlate</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#setup">Setup</a>
+      <a class="keep" href="#download">Download</a>
+      <a class="keep" href="https://github.com/Namans12/DualSlate">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main" class="hero" data-link="usb">
+    <div class="intro">
+      <h1>Turn your Android tablet into a second screen</h1>
+      <p>For Windows and Mac. Free and open source.</p>
+    </div>
+
+    <div class="fit" role="group" aria-label="Interactive demo: a laptop with a tablet as its second screen">
+      <div class="stage" id="stage">
+        <picture><source type="image/avif" srcset="img/desk-1400.avif 1400w, img/desk-2100.avif 2100w, img/desk-2880.avif 2880w" sizes="(max-aspect-ratio:1/1) 160vw, min(94vw, 178vh, 1968px)"><img class="shot" src="img/desk-2100.webp" width="2880" height="1249" alt="" fetchpriority="high"></picture>
+        <picture class="cable"><source type="image/avif" srcset="img/cable.avif"><img src="img/cable.webp" width="1098" height="490" alt=""></picture>
+        <svg class="signal" viewBox="0 0 83 36" aria-hidden="true">
+          <defs><path id="cord" pathLength="100" d="M42.17 24.21C42.69 24.32 44.35 24.62 45.32 24.92C46.28 25.21 47.11 25.65 47.97 26C48.83 26.34 49.54 26.69 50.46 27.02C51.37 27.34 52.07 27.63 53.46 27.93C54.86 28.23 57 28.64 58.83 28.81C60.67 28.98 62.68 29.03 64.48 28.95C66.28 28.88 68.09 28.65 69.63 28.36C71.18 28.07 72.51 27.63 73.76 27.23C75 26.84 76.23 26.35 77.09 25.97C77.95 25.59 78.33 25.36 78.92 24.97C79.5 24.58 80.22 24.05 80.6 23.62C80.98 23.2 81.03 22.89 81.19 22.44C81.36 21.98 81.5 21.41 81.6 20.88C81.69 20.34 81.75 19.81 81.77 19.24C81.79 18.67 81.77 18.05 81.71 17.47C81.65 16.9 81.57 16.36 81.41 15.79C81.25 15.22 81.06 14.55 80.75 14.06C80.44 13.58 79.93 13.12 79.55 12.88C79.16 12.65 78.61 12.7 78.42 12.66"/></defs>
+          <g id="pulse"><use href="#cord"/><use href="#cord"/><use href="#cord"/><use href="#cord"/></g>
+          <g class="waves"><path d="M40.550 10.350a1 1 0 0 1 0 1.500"/><path d="M41.250 9.550a2.100 2.100 0 0 1 0 3.100"/><path d="M41.950 8.750a3.200 3.200 0 0 1 0 4.700"/></g>
+        </svg>
+
+        <div class="desk" id="desk">
+          <div class="wall"></div>
+          <div class="word" aria-hidden="true"><span class="dual"><i>D</i><i>u</i><i>a</i><i>l</i></span><span class="slate"><i>S</i><i>l</i><i>a</i><i>t</i><i>e</i></span></div>
+          <div class="dock" role="group" aria-label="Apps">
+            <button type="button" data-open="sketch" aria-label="Sketch"><svg aria-hidden="true"><use href="#a-sketch"/></svg></button>
+            <button type="button" data-open="notes" aria-label="Notes"><svg aria-hidden="true"><use href="#a-notes"/></svg></button>
+          </div>
+          <div class="snap" aria-hidden="true"></div>
+
+          <section class="win" id="sketch" aria-label="Sketch window">
+            <div class="bar" tabindex="0" role="group" aria-label="Sketch title bar. Use the arrow keys to move the window.">
+              <span class="caps"><button type="button" class="x" aria-label="Close Sketch"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9"/></svg></button><button type="button" class="m" aria-label="Minimise Sketch"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8"/></svg></button><button type="button" class="f" aria-label="Maximise Sketch"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.500 1.500h7v7h-7z"/></svg></button></span>
+              <svg class="app" aria-hidden="true"><use href="#a-sketch"/></svg><b>Sketch</b>
+              <button type="button" class="send" aria-label="Move Sketch to the tablet"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1" y="2" width="8" height="12" rx="1.500"/><path d="M12 2h5.500A1.500 1.500 0 0 1 19 3.500v9a1.500 1.500 0 0 1-1.500 1.500H12M6 8h9M12.500 5.300L15.200 8l-2.700 2.700"/></svg></button>
+            </div>
+            <div class="paper">
+              <canvas id="paper" role="img" aria-label="Drawing area"></canvas>
+              <div class="tools">
+                <label><input type="radio" name="pen" value="#5B45D6" aria-label="Violet pen" checked><i></i></label>
+                <label><input type="radio" name="pen" value="#FF9A2E" aria-label="Amber pen"><i></i></label>
+                <label><input type="radio" name="pen" value="#12A594" aria-label="Teal pen"><i></i></label>
+                <button type="button" id="clear">Clear</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="win" id="notes" aria-label="Notes window" hidden>
+            <div class="bar" tabindex="0" role="group" aria-label="Notes title bar. Use the arrow keys to move the window.">
+              <span class="caps"><button type="button" class="x" aria-label="Close Notes"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9"/></svg></button><button type="button" class="m" aria-label="Minimise Notes"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8"/></svg></button><button type="button" class="f" aria-label="Maximise Notes"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.500 1.500h7v7h-7z"/></svg></button></span>
+              <svg class="app" aria-hidden="true"><use href="#a-notes"/></svg><b>Notes</b>
+              <button type="button" class="send" aria-label="Move Notes to the tablet"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1" y="2" width="8" height="12" rx="1.500"/><path d="M12 2h5.500A1.500 1.500 0 0 1 19 3.500v9a1.500 1.500 0 0 1-1.500 1.500H12M6 8h9M12.500 5.300L15.200 8l-2.700 2.700"/></svg></button>
+            </div>
+            <textarea id="page" aria-label="Notes text" spellcheck="false">For the second screen
+
+Keep chat open while I work
+Read docs beside the code
+Sketch with the S Pen</textarea>
+          </section>
+
+          <div class="idle" aria-hidden="true"><b>DualSlate</b><em>Extended Display</em><hr><span>Connect with USB-&#8288;C, or the same Wi-&#8288;Fi</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <fieldset class="seg"><legend class="sr">Connection</legend>
+        <label><input type="radio" name="link" value="usb" checked><span><svg class="ic" aria-hidden="true"><use href="#i-usb"/></svg>USB-&#8288;C</span></label>
+        <label><input type="radio" name="link" value="wifi"><span><svg class="ic" aria-hidden="true"><use href="#i-wifi"/></svg>Wi-&#8288;Fi</span></label>
+      </fieldset>
+      <button type="button" id="power">Stop</button>
+      <p id="status" role="status">Drag the window onto the tablet.</p>
+    </div>
+
+    <p class="cta"><a class="btn" id="cta" href="#download">Download DualSlate</a><a class="quiet" href="#download">All downloads</a></p>
+  </main>
+</div>
+
+<section class="wrap band" id="features">
+  <div class="head r">
+    <h2>A real extra display, not a mirror</h2>
+    <p>Your computer treats the tablet as its own monitor. Arrange windows on it the way you would on any other screen.</p>
+  </div>
+  <div class="shots">
+    <figure class="r">
+      <div class="frame"><picture><source type="image/avif" srcset="img/pen-800.avif 800w, img/pen.avif 1600w" sizes="(max-width:899px) 95vw, 48vw"><img src="img/pen.webp" width="1400" height="1120" alt="An S Pen drawing on the tablet" loading="lazy" decoding="async"></picture></div>
+      <figcaption><h3>Touch and S Pen</h3><p>Tap, drag and scroll on the tablet to control your computer. The S Pen works in desktop apps too, with pressure and hover.</p></figcaption>
+    </figure>
+    <figure class="r" data-i="1">
+      <div class="frame"><picture><source type="image/avif" srcset="img/plug-800.avif 800w, img/plug.avif 1600w" sizes="(max-width:899px) 95vw, 48vw"><img src="img/plug.webp" width="1400" height="1120" alt="A USB-C cable plugged into the side of the tablet" loading="lazy" decoding="async"></picture></div>
+      <figcaption><h3>USB-&#8288;C or Wi-&#8288;Fi</h3><p>Plug in for the lowest delay, or go wireless on the same network. DualSlate finds the tablet by itself.</p></figcaption>
+    </figure>
+  </div>
+  <ul class="facts">
+    <li class="r"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4z"/><path class="hi" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><h3>Sound</h3><p>Play your computer’s sound on the tablet.</p></li>
+    <li class="r" data-i="1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.300 18.500a9 9 0 1 1 13.400 0"/><path class="hi" d="M12 13.500l4-4.500"/><circle class="dot" cx="12" cy="13.500" r="1.400"/></svg><h3>Up to 120 fps</h3><p>1920&nbsp;×&nbsp;1200 at 120 fps on Windows, or 2960&nbsp;×&nbsp;1848 at 60 fps.</p></li>
+    <li class="r" data-i="2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path class="hi" d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></svg><h3>HDR10</h3><p>HDR video and games keep their brightness and colour, on Windows.</p></li>
+    <li class="r" data-i="3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/><path class="hi" d="M12 14.300v2.400"/></svg><h3>Encryption</h3><p>On shared Wi-&#8288;Fi, turn on AES-256 and pair with a code.</p></li>
+  </ul>
+</section>
+
+<section class="wrap band">
+  <h2 class="r">What works on each computer</h2>
+  <table class="cols">
+    <thead><tr><td></td><th scope="col"><svg class="os" aria-hidden="true"><use href="#i-win"/></svg>Windows</th><th scope="col"><svg class="os" aria-hidden="true"><use href="#i-mac"/></svg>Mac</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Sharpest picture</th><td>2960&nbsp;×&nbsp;1848 at 60 fps</td><td>2960&nbsp;×&nbsp;1848 at 60 fps</td></tr>
+      <tr><th scope="row">Smoothest motion</th><td>1920&nbsp;×&nbsp;1200 at 120 fps</td><td>60 fps</td></tr>
+      <tr><th scope="row">HDR</th><td>HDR10</td><td class="no">Not available</td></tr>
+      <tr><th scope="row">Touch</th><td>Multi-touch, including pinch</td><td>Tap, drag, two-finger scroll and right-click</td></tr>
+      <tr><th scope="row">S Pen</th><td>Pressure, hover and eraser</td><td>Pressure and hover</td></tr>
+      <tr><th scope="row">Sound on the tablet</th><td>Yes</td><td>Yes</td></tr>
+      <tr><th scope="row">Encryption</th><td>AES-256, optional</td><td>AES-256, optional</td></tr>
+    </tbody>
+  </table>
+  <p class="fine r">Tested on a Galaxy Tab S9 Ultra. Other tablets running Android 10 or later should work, but haven’t been tested.</p>
+</section>
+
+<section class="wrap band" id="setup">
+  <div class="split r">
+    <h2>Set up in three steps</h2>
+    <div class="tabs" role="tablist" aria-label="Your computer" hidden>
+      <button type="button" role="tab" id="tab-win" aria-controls="steps-win" aria-selected="true"><svg class="os" aria-hidden="true"><use href="#i-win"/></svg>Windows</button>
+      <button type="button" role="tab" id="tab-mac" aria-controls="steps-mac" aria-selected="false" tabindex="-1"><svg class="os" aria-hidden="true"><use href="#i-mac"/></svg>Mac</button>
+    </div>
+  </div>
+  <div id="steps-win" class="panel" aria-labelledby="tab-win">
+    <h3 class="oslabel">Windows</h3>
+    <ol>
+      <li><h3>Install it on the PC</h3><p>Run the installer and keep “Install the virtual display driver” ticked. If it asks for a restart, restart once.</p></li>
+      <li><h3>Connect the tablet</h3><p>Turn on <a href="#usb-debugging">USB debugging</a> and plug in the USB-&#8288;C cable. The PC installs the tablet app for you.</p></li>
+      <li><h3>Press Start</h3><p>Open DualSlate, approve the admin prompt and press Start. The tablet appears to the right of your other screens.</p></li>
+    </ol>
+  </div>
+  <div id="steps-mac" class="panel" aria-labelledby="tab-mac">
+    <h3 class="oslabel">Mac</h3>
+    <ol>
+      <li><h3>Install it on the Mac</h3><p>Drag the app to Applications. The first time, right-click it and choose Open. If macOS still blocks it, go to System Settings, Privacy &amp; Security, and choose Open Anyway.</p></li>
+      <li><h3>Allow two permissions</h3><p>The app asks for Screen Recording, to send the picture, and Accessibility, for touch and pen.</p></li>
+      <li><h3>Connect and start</h3><p>Turn on <a href="#usb-debugging">USB debugging</a>, plug in the tablet and press Start Streaming. The Mac installs the tablet app for you.</p></li>
+    </ol>
+  </div>
+  <p class="fine r">Using Wi-&#8288;Fi only? Install the Android app on the tablet yourself, open it, and keep both devices on the same network.</p>
+</section>
+
+<section class="wrap band" id="download">
+  <h2 class="r">Download</h2>
+  <div class="packs">
+    <article class="r" data-os="win">
+      <svg class="os" aria-hidden="true"><use href="#i-win"/></svg>
+      <h3>Windows</h3>
+      <p>Windows 10 (1903) or 11, 64-bit</p>
+      <a class="btn" data-pack="exe" href="https://github.com/Namans12/DualSlate/releases/download/v0.12.0/DualSlateSetup-0.12.0.exe">Download for Windows</a>
+      <p class="meta" data-meta="exe">Version 0.12.0, 51.5 MB</p>
+      <p class="note">The installer isn’t code-signed, so Windows may ask you to confirm before it runs.</p>
+    </article>
+    <article class="r" data-i="1" data-os="mac">
+      <svg class="os" aria-hidden="true"><use href="#i-mac"/></svg>
+      <h3>Mac</h3>
+      <p>Apple silicon, macOS 13 or later</p>
+      <a class="btn" data-pack="dmg" href="https://github.com/Namans12/DualSlate/releases/download/v0.10.0/ExtendedDisplay-0.10.0.dmg">Download for Mac</a>
+      <p class="meta" data-meta="dmg">Version 0.10.0, 19.5 MB</p>
+      <p class="note" id="mac-note">This version still uses the app’s earlier name, Extended Display. For Wi-&#8288;Fi, use the tablet app from <a href="https://github.com/Namans12/DualSlate/releases/tag/v0.10.0">the same release</a>.</p>
+    </article>
+    <article class="r" data-i="2" data-os="android">
+      <svg class="os" aria-hidden="true"><use href="#i-android"/></svg>
+      <h3>Android tablet</h3>
+      <p>Android 10 or later</p>
+      <a class="btn" data-pack="apk" href="https://github.com/Namans12/DualSlate/releases/download/v0.12.0/DualSlate-0.12.0.apk">Download for Android</a>
+      <p class="meta" data-meta="apk">Version 0.12.0, 2.1 MB</p>
+      <p class="note">Only needed for Wi-&#8288;Fi. Over USB, your computer installs it for you. Android may ask you to allow installs from your browser.</p>
+    </article>
+  </div>
+  <p class="fine r"><a href="https://github.com/Namans12/DualSlate/releases">All releases and checksums</a> are on GitHub.</p>
+</section>
+
+<section class="wrap band source">
+  <div class="r">
+    <h2>Get the source code</h2>
+    <p>All three apps are in one repository under the MIT License: C++ and C# for Windows, Swift for Mac, Kotlin for Android.</p>
+  </div>
+  <div class="r" data-i="1">
+    <div class="clone"><code id="clone">git clone https://github.com/Namans12/DualSlate.git</code><button type="button" id="copy">Copy</button></div>
+    <p class="links">
+      <a href="https://github.com/Namans12/DualSlate">View on GitHub</a>
+      <a href="https://github.com/Namans12/DualSlate/archive/refs/heads/main.zip">Download source (.zip)</a>
+      <a href="https://github.com/Namans12/DualSlate/blob/main/docs/build.md">Build instructions</a>
+    </p>
+  </div>
+</section>
+
+<section class="wrap band faq">
+  <h2 class="r">Common questions</h2>
+  <div class="r" data-i="1">
+    <details id="usb-debugging"><summary>How do I turn on USB debugging?</summary><p>On the tablet, open Settings, then About, and tap Build number seven times. Go back to Settings, open Developer options and turn on USB debugging. When you plug in the cable, tap Allow on the tablet.</p></details>
+    <details><summary>The tablet isn’t found. What should I check?</summary><p>Over USB, make sure the cable carries data and not only power, and that you tapped Allow on the tablet. Over Wi-&#8288;Fi, open the tablet app and check that both devices are on the same network.</p></details>
+    <details><summary>Should I use USB-&#8288;C or Wi-&#8288;Fi?</summary><p>USB-&#8288;C has the lowest delay, so it’s best for drawing and precise work. Wi-&#8288;Fi is handy without a cable. If it feels slow, use a 5 GHz network and turn on Low-latency UDP.</p></details>
+    <details><summary>Is my screen private on shared Wi-&#8288;Fi?</summary><p>Turn on encryption before you start. The computer shows an 8-character code that you type on the tablet once. Encryption is off by default.</p></details>
+    <details><summary>How do I report a problem?</summary><p><a href="https://github.com/Namans12/DualSlate/issues">Open an issue on GitHub</a>. For security problems, use the private report option on the repository’s Security tab.</p></details>
+  </div>
+</section>
+
+<footer id="end">
+  <div class="wall" aria-hidden="true"></div>
+  <b class="r">DualSlate</b>
+  <p>
+    <a href="https://github.com/Namans12/DualSlate">GitHub</a>
+    <a href="https://github.com/Namans12/DualSlate/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/Namans12/DualSlate/blob/main/LICENSE">MIT License</a>
+    <a href="https://github.com/Namans12/DualSlate/blob/main/THIRD_PARTY_NOTICES.md">Credits</a>
+  </p>
+</footer>
+<a class="upward" href="#top" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
+</body>
+</html>
