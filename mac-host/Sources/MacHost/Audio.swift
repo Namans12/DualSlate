@@ -343,8 +343,10 @@ enum LocalMute {
                                           UInt32(MemoryLayout<UInt32>.size), &value) == noErr
     }
 
+    // The marker holds the muting process's PID, so a second MacHost (another
+    // stream, or just `--selftest`) can tell a live mute from a stale one.
     static func writeMarker() {
-        try? Data().write(to: markerURL)
+        try? Data(String(getpid()).utf8).write(to: markerURL)
     }
 
     static func removeMarker() {
@@ -354,9 +356,26 @@ enum LocalMute {
     // Self-heal: if a prior run muted the Mac and died before restoring.
     static func restoreIfNeeded() {
         guard FileManager.default.fileExists(atPath: markerURL.path) else { return }
+        // Still owned by a running MacHost: its mute is current, not left over.
+        // (Unmuting here used to undo a live "Mute Mac speakers" and delete the
+        // marker that restores the sound if that stream is force-quit.)
+        if let text = try? String(contentsOf: markerURL, encoding: .utf8),
+           let pid = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)),
+           isMacHost(pid) {
+            return
+        }
         _ = set(false)
         removeMarker()
         print("Desktop audio: restored the Mac's muted output from a previous run.")
+    }
+
+    // True if `pid` is a live process whose executable is named MacHost (so a
+    // PID reused by an unrelated process after a crash doesn't count).
+    private static func isMacHost(_ pid: pid_t) -> Bool {
+        guard pid > 0, pid != getpid(), kill(pid, 0) == 0 || errno == EPERM else { return false }
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return false }
+        return URL(fileURLWithPath: String(cString: buffer)).lastPathComponent == "MacHost"
     }
 }
 
