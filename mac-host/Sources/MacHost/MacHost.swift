@@ -252,7 +252,7 @@ final class TcpWriter {
             close(fd)
             // "No route to host" on a LAN peer usually means macOS Local Network
             // privacy (System Settings > Privacy & Security > Local Network).
-            throw MacHostError.socket("Could not connect to \(host):\(port) — \(reason)")
+            throw MacHostError.socket("Could not connect to \(host):\(port) - \(reason)")
         }
     }
 
@@ -324,6 +324,24 @@ final class VideoSender {
     func linkStats() -> (rttMs: Int, queuedBytes: Int)? {
         if case .tcp(let writer, _) = transport { return writer.linkStats() }
         return nil
+    }
+
+    // Access-unit delimiters, start code included (H.264 type 9, HEVC type 35;
+    // primary_pic_type / pic_type 7 = any slice type).
+    static let h264Delimiter = Data([0x00, 0x00, 0x00, 0x01, 0x09, 0xF0])
+    static let hevcDelimiter = Data([0x00, 0x00, 0x00, 0x01, 0x46, 0x01, 0x50])
+
+    // Called after the last NAL of every frame. Plaintext TCP is a raw byte
+    // stream: the tablet only knows a NAL has ended when the next start code
+    // arrives, so each frame's last NAL waited for the next frame (measured
+    // ~19 ms on average). A delimiter right after the frame brings that start
+    // code at once, and tablets from v0.12.0 (versionCode 11) hand a complete
+    // delimiter on immediately; older tablets just see it at the start of the
+    // next frame, where it is valid anyway. Encrypted TCP and UDP already
+    // deliver every NAL whole, so they get nothing extra.
+    func endFrame(codec: VideoCodec) throws {
+        guard case .tcp(_, nil) = transport else { return }
+        try send(nal: codec == .hevc ? Self.hevcDelimiter : Self.h264Delimiter)
     }
 
     // Called serially from the VideoToolbox output callback.
@@ -539,6 +557,7 @@ final class AnnexBEncoder {
             try sender.send(nal: packet)
             offset += nalLength
         }
+        try sender.endFrame(codec: codec)
     }
 
     // Reads one parameter set (SPS/PPS for H.264; VPS/SPS/PPS for HEVC) from the
@@ -745,7 +764,7 @@ struct MacHostMain {
                 return try TcpWriter(host: host, port: port)
             } catch {
                 if !announced {
-                    print("Tablet not reachable (\(error)); retrying every 2s — " +
+                    print("Tablet not reachable (\(error)); retrying every 2s - " +
                           "is the app open on the tablet? Over Wi-Fi, also allow this " +
                           "app under System Settings > Privacy & Security > Local Network.")
                     announced = true
@@ -849,7 +868,7 @@ struct MacHostMain {
                     exit(1)
                 }
                 pairKey = key
-                print("Pairing enabled — encrypting the link (enter the code on the tablet).")
+                print("Pairing enabled - encrypting the link (enter the code on the tablet).")
             }
 
             if options.removeDisplay {
@@ -984,9 +1003,9 @@ struct MacHostMain {
                     shortDrops = (pairKey != nil && !options.udp && lived < survivedAfter) ? shortDrops + 1 : 0
                     if shortDrops >= 2 && !mismatchReported {
                         mismatchReported = true
-                        print("Pairing code mismatch — the tablet keeps closing the encrypted stream. " +
-                              "Enter this Mac's pairing code on the tablet (it shows a code box at the " +
-                              "top of the screen); MacHost keeps retrying.")
+                        print("Pairing code mismatch - the tablet keeps closing the encrypted stream. " +
+                              "Enter this Mac's pairing code in the code prompt on the tablet; " +
+                              "MacHost keeps retrying.")
                     } else if !mismatchReported {
                         print("Stream ended (tablet disconnected or app closed). Reconnecting…")
                     }

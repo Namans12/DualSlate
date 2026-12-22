@@ -85,6 +85,7 @@ final class AudioBridge {
         if muteLocal {
             if LocalMute.set(true) {
                 LocalMute.writeMarker()
+                LocalMute.startGuarding()
                 print("Desktop audio: Mac output muted (sound plays on the tablet only).")
             }
         }
@@ -102,6 +103,7 @@ final class AudioBridge {
             shutdown(currentFd, SHUT_RDWR)
         }
         if muteLocal {
+            LocalMute.stopGuarding()
             _ = LocalMute.set(false)
             LocalMute.removeMarker()
             print("Desktop audio: Mac output un-muted.")
@@ -343,8 +345,68 @@ enum LocalMute {
                                           UInt32(MemoryLayout<UInt32>.size), &value) == noErr
     }
 
+    // Volume keys (and the volume slider) un-mute the output device. Polling
+    // every 0.5 s let up to half a second of sound out of the Mac's speakers
+    // before it was muted again; a CoreAudio listener re-mutes as soon as the
+    // change is reported. Also follows a switch of the default output device
+    // (headphones plugged in). The 0.5 s poll in the sender stays as a backstop.
+    private static let guardQueue = DispatchQueue(label: "local-mute.guard")
+    private static var guarding = false
+    private static var guardedDevice: AudioObjectID = 0
+    private static var muteAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioDevicePropertyMute,
+        mScope: kAudioObjectPropertyScopeOutput,
+        mElement: kAudioObjectPropertyElementMain)
+    private static var defaultDeviceAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+    private static let muteChanged: AudioObjectPropertyListenerBlock = { _, _ in
+        guard guarding else { return }
+        _ = set(true)
+    }
+    private static let deviceChanged: AudioObjectPropertyListenerBlock = { _, _ in
+        guard guarding else { return }
+        watch(defaultOutputDevice())
+        _ = set(true)
+    }
+
+    // Runs on guardQueue.
+    private static func watch(_ device: AudioObjectID?) {
+        if guardedDevice != 0 {
+            AudioObjectRemovePropertyListenerBlock(guardedDevice, &muteAddress, guardQueue, muteChanged)
+            guardedDevice = 0
+        }
+        if let device,
+           AudioObjectAddPropertyListenerBlock(device, &muteAddress, guardQueue, muteChanged) == noErr {
+            guardedDevice = device
+        }
+    }
+
+    static func startGuarding() {
+        guardQueue.sync {
+            guard !guarding else { return }
+            guarding = true
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress,
+                                                guardQueue, deviceChanged)
+            watch(defaultOutputDevice())
+        }
+    }
+
+    static func stopGuarding() {
+        guardQueue.sync {
+            guard guarding else { return }
+            guarding = false
+            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress,
+                                                   guardQueue, deviceChanged)
+            watch(nil)
+        }
+    }
+
+    // The marker holds the muting process's PID, so a second MacHost (another
+    // stream, or just `--selftest`) can tell a live mute from a stale one.
     static func writeMarker() {
-        try? Data().write(to: markerURL)
+        try? Data(String(getpid()).utf8).write(to: markerURL)
     }
 
     static func removeMarker() {
@@ -354,9 +416,26 @@ enum LocalMute {
     // Self-heal: if a prior run muted the Mac and died before restoring.
     static func restoreIfNeeded() {
         guard FileManager.default.fileExists(atPath: markerURL.path) else { return }
+        // Still owned by a running MacHost: its mute is current, not left over.
+        // (Unmuting here used to undo a live "Mute Mac speakers" and delete the
+        // marker that restores the sound if that stream is force-quit.)
+        if let text = try? String(contentsOf: markerURL, encoding: .utf8),
+           let pid = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)),
+           isMacHost(pid) {
+            return
+        }
         _ = set(false)
         removeMarker()
         print("Desktop audio: restored the Mac's muted output from a previous run.")
+    }
+
+    // True if `pid` is a live process whose executable is named MacHost (so a
+    // PID reused by an unrelated process after a crash doesn't count).
+    private static func isMacHost(_ pid: pid_t) -> Bool {
+        guard pid > 0, pid != getpid(), kill(pid, 0) == 0 || errno == EPERM else { return false }
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return false }
+        return URL(fileURLWithPath: String(cString: buffer)).lastPathComponent == "MacHost"
     }
 }
 

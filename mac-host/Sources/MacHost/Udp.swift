@@ -119,7 +119,7 @@ final class UdpVideoSender {
                 }
                 if !warnedSendFailure {
                     warnedSendFailure = true
-                    fputs("UDP send failed (\(String(cString: strerror(errno)))) — continuing.\n", stderr)
+                    fputs("UDP send failed (\(String(cString: strerror(errno)))) - continuing.\n", stderr)
                 }
             }
         }
