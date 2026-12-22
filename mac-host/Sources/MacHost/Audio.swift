@@ -85,6 +85,7 @@ final class AudioBridge {
         if muteLocal {
             if LocalMute.set(true) {
                 LocalMute.writeMarker()
+                LocalMute.startGuarding()
                 print("Desktop audio: Mac output muted (sound plays on the tablet only).")
             }
         }
@@ -102,6 +103,7 @@ final class AudioBridge {
             shutdown(currentFd, SHUT_RDWR)
         }
         if muteLocal {
+            LocalMute.stopGuarding()
             _ = LocalMute.set(false)
             LocalMute.removeMarker()
             print("Desktop audio: Mac output un-muted.")
@@ -341,6 +343,64 @@ enum LocalMute {
         var value: UInt32 = mute ? 1 : 0
         return AudioObjectSetPropertyData(device, &address, 0, nil,
                                           UInt32(MemoryLayout<UInt32>.size), &value) == noErr
+    }
+
+    // Volume keys (and the volume slider) un-mute the output device. Polling
+    // every 0.5 s let up to half a second of sound out of the Mac's speakers
+    // before it was muted again; a CoreAudio listener re-mutes as soon as the
+    // change is reported. Also follows a switch of the default output device
+    // (headphones plugged in). The 0.5 s poll in the sender stays as a backstop.
+    private static let guardQueue = DispatchQueue(label: "local-mute.guard")
+    private static var guarding = false
+    private static var guardedDevice: AudioObjectID = 0
+    private static var muteAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioDevicePropertyMute,
+        mScope: kAudioObjectPropertyScopeOutput,
+        mElement: kAudioObjectPropertyElementMain)
+    private static var defaultDeviceAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+    private static let muteChanged: AudioObjectPropertyListenerBlock = { _, _ in
+        guard guarding else { return }
+        _ = set(true)
+    }
+    private static let deviceChanged: AudioObjectPropertyListenerBlock = { _, _ in
+        guard guarding else { return }
+        watch(defaultOutputDevice())
+        _ = set(true)
+    }
+
+    // Runs on guardQueue.
+    private static func watch(_ device: AudioObjectID?) {
+        if guardedDevice != 0 {
+            AudioObjectRemovePropertyListenerBlock(guardedDevice, &muteAddress, guardQueue, muteChanged)
+            guardedDevice = 0
+        }
+        if let device,
+           AudioObjectAddPropertyListenerBlock(device, &muteAddress, guardQueue, muteChanged) == noErr {
+            guardedDevice = device
+        }
+    }
+
+    static func startGuarding() {
+        guardQueue.sync {
+            guard !guarding else { return }
+            guarding = true
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress,
+                                                guardQueue, deviceChanged)
+            watch(defaultOutputDevice())
+        }
+    }
+
+    static func stopGuarding() {
+        guardQueue.sync {
+            guard guarding else { return }
+            guarding = false
+            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress,
+                                                   guardQueue, deviceChanged)
+            watch(nil)
+        }
     }
 
     // The marker holds the muting process's PID, so a second MacHost (another
