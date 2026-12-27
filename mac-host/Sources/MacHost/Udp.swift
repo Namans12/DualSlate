@@ -128,7 +128,7 @@ final class UdpVideoSender {
             let mbps = Double(statBytes) * 8 / elapsed / 1_000_000
             var line = String(format: "UDP: %.0f pkts/s, %.1f Mbps", Double(statPackets) / elapsed, mbps)
             if statDroppedNals > 0 {
-                line += " (\(statDroppedNals) NALs dropped — egress congested)"
+                line += " (\(statDroppedNals) NALs dropped - egress congested)"
             }
             print(line)
             statPackets = 0

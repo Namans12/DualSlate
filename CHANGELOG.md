@@ -65,6 +65,11 @@
   over USB when the tablet has versionCode < 11.
 - **Fixed:** the pairing-mismatch message pointed at a code box "at the top" of the tablet; it now says
   "the code prompt on the tablet". User-facing text uses plain hyphens.
+- **Fixed: "Mute Mac speakers" gives back exactly the sound you had.** Stop always un-muted the Mac, even
+  if you had muted it yourself; an output that was in use earlier in the stream (the speakers, before
+  headphones were plugged in) stayed muted; the last half-second check could mute the Mac again right after
+  Stop; and an error mid-stream left it silent until the next start. A volume key is now answered within
+  milliseconds, and a second MacHost start no longer un-mutes a running stream.
 - **Verified with tablet app 0.12.0** (USB and Wi-Fi): picture, Stop leaving the idle screen (Wi-Fi) or
   the tablet's home screen (USB), touch, two-finger scroll and right-click, S Pen pressure and hover,
   desktop audio, encrypted pairing with a wrong code, the right code and a saved code, and two sessions

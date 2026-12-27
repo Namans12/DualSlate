@@ -1024,6 +1024,7 @@ struct MacHostMain {
             print("Stopping.")
             exit(0)
         } catch {
+            LocalMute.end()  // failed mid-stream with --mute-local on: give the sound back
             fputs("Error: \(error)\n\n", stderr)
             printUsage()
             exit(1)
