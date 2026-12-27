@@ -27,10 +27,10 @@ real multi-touch injection and HDR (see the matrix and Limitations).
 | PIN pairing + AES-256-GCM encryption | ✅ all channels | ✅ video + touch (audio n/a) |
 | 120 fps mode switch | ✅ 1920x1200@120 | ✅ 1920x1200@120 (`--fps 120`) |
 | HDR | ✅ HDR10 via VDD | ❌ (virtual display is SDR — see Limitations) |
-| Settings GUI | ✅ | ✅ native window (SwiftUI) in ExtendedDisplay.app |
+| Settings GUI | ✅ | ✅ native window (SwiftUI) in DualSlate.app |
 
-The receiver app (versionCode 10, built and verified on the tablet 2026-11-20 with the Windows
-host) works with the Mac host unchanged: a plaintext TCP stream has no `EXVE` marker, so the app
+The tablet app (DualSlate 0.12.0, versionCode 11; verified with the Mac host on 2026-12-22) works
+with the Mac host: a plaintext TCP stream has no `EXVE` marker, so the app
 feeds it straight to its Annex-B splitter and decodes. Tablet touches drive the Mac cursor (the host
 connects to the tablet's touch port). The tablet asks for the pairing code only when an encrypted
 stream arrives that it cannot open; a plaintext session never shows a prompt.
@@ -40,8 +40,8 @@ stream arrives that it cannot open; a plaintext session never shows a prompt.
 - macOS **13 (Ventura) or newer** (ScreenCaptureKit; `Package.swift` targets
   `.v13`). Verified on macOS 26 (Apple silicon).
 - Xcode Command Line Tools (`xcode-select --install`) for `swift build`.
-- The receiver app on the tablet — sideload `ExtendedDisplayReceiver.apk`, or
-  let the DMG launcher install it over USB (needs USB debugging enabled).
+- The DualSlate app on the tablet - install `DualSlate-<version>.apk` from the
+  GitHub release, or let the Mac app install it over USB (needs USB debugging enabled).
 - **Screen Recording permission**: macOS prompts on first capture
   (System Settings → Privacy & Security → Screen Recording). Until granted,
   capture fails with a TCC error (`SCStreamErrorDomain -3801`) or delivers
@@ -52,15 +52,17 @@ stream arrives that it cannot open; a plaintext session never shows a prompt.
   move the cursor. Grant the app that launches MacHost, then relaunch.
 - **Local Network permission** (Wi-Fi only, macOS 15+): the first LAN connect
   prompts; if it was dismissed, toggle the app that launches MacHost (Terminal,
-  ExtendedDisplay.app, …) under System Settings → Privacy & Security → Local
+  DualSlate.app, …) under System Settings → Privacy & Security → Local
   Network. Until granted, LAN connects fail with *No route to host* — MacHost
   keeps retrying every 2 s, so granting it mid-run recovers on its own. USB
   (127.0.0.1) is exempt.
 
 ## Quick start — packaged (.dmg)
 
-Download `ExtendedDisplay-<version>.dmg` from the repository's Releases page (or build it, below), open it, and
-drag **Extended Display** to **Applications**.
+Download `DualSlate-<version>.dmg` from the repository's Releases page (or build it, below), open it, and
+drag **DualSlate** to **Applications**. (Until v0.10.0 the app was called "Extended Display"; DualSlate has the same
+bundle identifier and signature, so it keeps that app's permissions, settings and pairing code. Delete the old
+`ExtendedDisplay.app` from Applications afterwards.)
 
 1. **First open:** right-click the app → **Open** (it is signed with a self-signed certificate, not an Apple
    Developer ID, so macOS warns once; on recent macOS you may instead need System Settings → Privacy & Security →
@@ -87,7 +89,7 @@ from builds made before this.
 
 ```bash
 ./installers/mac/make-signing-cert.sh              # once per build machine
-./installers/mac/build-dmg.sh path/to/receiver.apk # -> installers/mac/dist/ExtendedDisplay-<version>.dmg
+./installers/mac/build-dmg.sh path/to/DualSlate-<version>.apk # -> installers/mac/dist/DualSlate-<version>.dmg
 ```
 
 `build-dmg.sh` builds MacHost and the launcher window (release), bundles them with the receiver APK, darwin
@@ -106,7 +108,8 @@ launches.
 Start waits for the tablet over USB, installs or upgrades the bundled receiver
 if needed, sets up the adb forwards, opens the receiver, and runs MacHost as a
 child process. Stop (or quitting) shuts MacHost down cleanly, which removes the
-virtual display. MacHost's output goes to `~/Library/Logs/ExtendedDisplay.log`.
+virtual display. MacHost's output goes to `~/Library/Logs/ExtendedDisplay.log` (the file and folder names are kept from the
+app's earlier name so existing settings and the pairing code carry over).
 
 Quality presets: **Best resolution** adds `--bitrate 40000000`; **Balanced** is MacHost's default (2960x1848,
 60 fps, 25 Mbps ceiling); **Fastest response** scales the capture to 1920x1200 (`--width 1920 --height 1200`) —
@@ -114,17 +117,18 @@ measured over USB it halves the encode time (7.6 vs 14.5 ms) and puts a touch on
 with text at about 72% of Balanced's sharpness.
 
 MacHost runs as a background process, so it has no Dock icon of its own (it used to appear as a second, bouncing
-"Extended Display" icon while streaming). On USB, Stop closes the tablet app so no frozen picture is left on it; over
+app icon while streaming). On USB, Stop closes the tablet app so no frozen picture is left on it; over
 Wi-Fi the tablet app stays open to be found again, and from receiver v10 it blanks its own screen when the stream ends.
 
 On USB, Start restarts the tablet app: receivers up to v9 keep the decoder of their first stream, so switching
 H.264 ↔ HEVC otherwise gave no picture. Receiver v10 re-detects the codec per connection (verified with the
 Windows host), so this restart is no longer needed with v10; it is still in the Mac app.
 
-> Status (2026-11-15, macOS 27, MacBook Air M4 + Galaxy Tab S9 Ultra, receiver v9). Verified on device through the
-> packaged app: install from the DMG, the permission checklist, Start/Stop over USB and Wi-Fi, all three quality
-> presets, HEVC, desktop audio with mute, touch gestures, a single Dock icon, the tablet returning to its home
-> screen after a USB Stop, Uninstall removing the privacy entries, and grants surviving an app update.
+> Status (2026-12-22, macOS 27, MacBook Air M4 + Galaxy Tab S9 Ultra, tablet app 0.12.0). Verified on device
+> through the installed DualSlate.app 0.12.0: Start/Stop over USB and Wi-Fi, HEVC, desktop audio with the Mac
+> muted while streaming and unmuted on Stop, encrypted pairing (mismatch detected, code typed, a second session
+> reconnecting with the saved code), a single Dock icon, and the permissions carried over from Extended Display.app.
+> Touch gestures, S Pen pressure and hover, and audio were also confirmed by hand with the 0.12.0 tablet app.
 
 ## Quick start — manual build / run
 
@@ -240,9 +244,20 @@ with a window drawing at 60 fps on the virtual display):
   on that Mac, so it currently trades resolution for nothing there.
 - **ScreenCaptureKit sends a frame only when the screen changes**, and the
   receiver (≤ v9) presents a decoded frame only when the next one arrives (v10
-  presents it at once). So MacHost re-submits the last frame for ~250 ms after the screen goes still;
+  and later present it at once). So MacHost re-submits the last frame for ~250 ms after the screen goes still;
   without that the newest frame (the cursor leaving the tablet, the result of
   a tap) stayed undisplayed until something else changed.
+
+- **Each frame ends with an access-unit delimiter on plaintext TCP** (H.264
+  `00 00 00 01 09 F0`, HEVC `00 00 00 01 46 01 50`). On a raw byte stream the
+  tablet only knows a frame's last NAL has ended when the next start code
+  arrives; the delimiter brings that start code at once, and tablet app
+  0.12.0 hands a complete delimiter on immediately. Measured with the tablet's
+  hold statistics (`adb shell setprop debug.extdisplay.hold 1`): before, 52 of
+  52 NALs waited, 19 ms on average (38 ms at worst); after, 0 of 106 (H.264)
+  and 0 of 102 (HEVC). Encrypted TCP and UDP already deliver whole NALs and
+  get no delimiter. Older tablet apps see it at the start of the next frame,
+  where it is valid.
 
 H.264 is encoded with VideoToolbox's low-latency rate control (about 15 ms per frame instead of 21 at
 2960x1848@60 on an M4, same fidelity against the Mac's framebuffer). Measured end to end with scrolling text at
@@ -337,11 +352,12 @@ Verify the KDF matches the other platforms byte-for-byte:
   `--bitrate`/`--width/--height`, or just use TCP (the default), which is
   immune. The Mac host paces large bursts and never blocks encoding on a
   congested link (drops instead).
-- **`Pairing code mismatch — the tablet keeps closing the encrypted stream`**
+- **`Pairing code mismatch - the tablet keeps closing the encrypted stream`**
   (older builds: an endless `Socket write failed` / `Reconnecting…` loop) →
   the tablet holds a different pairing code than this Mac. Type the Mac's code
-  (launcher window, or `pairing.code`) into the code box at the top of the
-  tablet's screen; MacHost keeps retrying and resumes on its own.
+  (launcher window, or `pairing.code`) into the code prompt in the middle of
+  the tablet's screen; MacHost keeps retrying and resumes on its own. A wrong
+  code is reported on the tablet and can be retyped straight away.
 - **App stays on "Waiting…"** → MacHost isn't reaching the tablet — verify with
   `nc -vz <tablet-ip> 5000`.
 - **Choppy / lagging** → lower `--fps` (30) or `--bitrate`; the TCP write runs

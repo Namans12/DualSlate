@@ -57,7 +57,7 @@ final class VirtualDisplay {
             adopted = true
             return
         }
-        guard let created = CVDCreate("Extended Display",
+        guard let created = CVDCreate("DualSlate",
                                       UInt32(width), UInt32(height),
                                       refreshHz, Self.sizeMm, true) else {
             return nil

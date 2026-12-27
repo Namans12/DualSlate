@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds ExtendedDisplay.dmg — run this ON A MAC (needs Xcode CLT + hdiutil).
+# Builds DualSlate-<version>.dmg - run this ON A MAC (needs Xcode CLT + hdiutil).
 #
-#   ./build-dmg.sh [path-to-ExtendedDisplayReceiver.apk]
+#   ./build-dmg.sh [path-to-tablet.apk]   (e.g. the release's DualSlate-<version>.apk)
 #
 # Environment:
 #   EXTDISPLAY_SIGN_IDENTITY  code-signing identity (default: "Extended Display
@@ -10,24 +10,26 @@
 #                             the identity is not in the keychain.
 #   EXTDISPLAY_INSTALL=1      also install the built app into /Applications.
 #
-# Produces dist/ExtendedDisplay-<version>.dmg containing ExtendedDisplay.app:
-#   - ExtendedDisplay (the native settings/launcher window; Contents/MacOS/ExtendedDisplay)
+# Produces dist/DualSlate-<version>.dmg containing DualSlate.app:
+#   - DualSlate (the native settings/launcher window; Contents/MacOS/DualSlate)
 #     which automates adb (install app, forward ports, start activity) and runs...
 #   - MacHost (ScreenCaptureKit + VideoToolbox sender), as a child process
 #   - the Android receiver APK + darwin platform-tools (downloaded)
 set -euo pipefail
 
-# Receiver APK versionCode this host needs (v10: frames presented at once, codec
-# re-detected per connection, screen blanked when the stream ends, pairing prompt
-# only when an encrypted stream needs it). Single source of truth: written into
-# Info.plist as EDRequiredAppVersion, which the launcher reads at run time to
-# decide whether to install/upgrade the bundled APK on the tablet.
-REQUIRED_APP_VERSION=10
-APP_VERSION="0.10.0"
+# Tablet app versionCode this host needs (11 = DualSlate 0.12.0: DualSlate name and
+# idle screen, decoder reused across connections, Forget pairing button, follows an
+# upside-down flip). Single source of truth: written into Info.plist as
+# EDRequiredAppVersion, which the launcher reads at run time to decide whether to
+# install/upgrade the bundled APK on the tablet. The bundled APK must be signed with
+# the same key as the copy on the tablet (docs/signing.md), so bundle the release's
+# DualSlate-<version>.apk rather than one built on this Mac.
+REQUIRED_APP_VERSION=11
+APP_VERSION="0.12.0"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-APP_NAME="ExtendedDisplay"
+APP_NAME="DualSlate"
 STAGING="$SCRIPT_DIR/staging"
 DIST="$SCRIPT_DIR/dist"
 APP="$STAGING/$APP_NAME.app"
@@ -75,7 +77,7 @@ echo "Assembling $APP_NAME.app..."
 rm -rf "$STAGING"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-cp "$GUI_BIN" "$APP/Contents/MacOS/ExtendedDisplay"
+cp "$GUI_BIN" "$APP/Contents/MacOS/DualSlate"
 cp "$MACHOST_BIN" "$APP/Contents/MacOS/MacHost"
 cp "$APK" "$APP/Contents/Resources/ExtendedDisplayReceiver.apk"
 cp -R "$PT_CACHE" "$APP/Contents/Resources/platform-tools"
@@ -94,9 +96,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleIdentifier</key><string>com.heysnap.extdisplay.host</string>
-    <key>CFBundleName</key><string>Extended Display</string>
-    <key>CFBundleDisplayName</key><string>Extended Display</string>
-    <key>CFBundleExecutable</key><string>ExtendedDisplay</string>
+    <key>CFBundleName</key><string>DualSlate</string>
+    <key>CFBundleDisplayName</key><string>DualSlate</string>
+    <key>CFBundleExecutable</key><string>DualSlate</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$APP_VERSION</string>
@@ -107,18 +109,18 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSHighResolutionCapable</key><true/>
     <key>NSSupportsSuddenTermination</key><false/>
     <key>NSSupportsAutomaticTermination</key><false/>
-    <key>NSLocalNetworkUsageDescription</key><string>Extended Display connects to the tablet on your local network.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>DualSlate connects to the tablet on your local network.</string>
     <key>EDRequiredAppVersion</key><integer>$REQUIRED_APP_VERSION</integer>
 </dict>
 </plist>
 PLIST
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
-chmod +x "$APP/Contents/MacOS/ExtendedDisplay" "$APP/Contents/MacOS/MacHost"
+chmod +x "$APP/Contents/MacOS/DualSlate" "$APP/Contents/MacOS/MacHost"
 
 # Fail the build here, not on a user's Mac, if the launcher's own logic is broken
 # (argument mapping, pairing file, status parsing; touches no tablet and no stream).
-"$APP/Contents/MacOS/ExtendedDisplay" --selftest
+"$APP/Contents/MacOS/DualSlate" --selftest
 
 # Sign with the stable self-signed identity when it exists. macOS matches a
 # privacy grant (Screen Recording, Accessibility, Local Network) against the
@@ -132,7 +134,7 @@ if security find-certificate -c "$SIGN_IDENTITY" >/dev/null 2>&1; then
     echo "Signing with \"$SIGN_IDENTITY\"..."
     codesign --force --deep --timestamp=none -s "$SIGN_IDENTITY" "$APP"
 else
-    echo "WARNING: signing identity \"$SIGN_IDENTITY\" not found — ad-hoc signing instead." >&2
+    echo "WARNING: signing identity \"$SIGN_IDENTITY\" not found - ad-hoc signing instead." >&2
     echo "         Permissions granted to this build will NOT carry over to the next one." >&2
     echo "         Run installers/mac/make-signing-cert.sh once to create the identity." >&2
     codesign --force --deep -s - "$APP"
@@ -144,17 +146,17 @@ mkdir -p "$DIST"
 ln -sfn /Applications "$STAGING/Applications"
 DMG="$DIST/$APP_NAME-$APP_VERSION.dmg"
 rm -f "$DMG"
-hdiutil create -volname "Extended Display" -srcfolder "$STAGING" -ov -format UDZO "$DMG" >/dev/null
+hdiutil create -volname "DualSlate" -srcfolder "$STAGING" -ov -format UDZO "$DMG" >/dev/null
 
 # 6. Optional local install (replaces an existing copy; quit it first).
 if [[ "${EXTDISPLAY_INSTALL:-0}" == "1" ]]; then
-    pkill -x ExtendedDisplay 2>/dev/null && sleep 2 || true
+    pkill -x DualSlate 2>/dev/null && sleep 2 || true
     rm -rf "/Applications/$APP_NAME.app"
     ditto "$APP" "/Applications/$APP_NAME.app"
     echo "Installed /Applications/$APP_NAME.app"
 fi
 
-# The DMG is the only artifact: a second ExtendedDisplay.app left in staging
+# The DMG is the only artifact: a second DualSlate.app left in staging
 # shows up twice in Launchpad, Spotlight and the privacy panes' "+" picker.
 rm -rf "$STAGING"
 

@@ -1,3 +1,4 @@
+import CoreAudio
 import CoreGraphics
 import Foundation
 
@@ -264,10 +265,92 @@ func runSelfTests() -> Int32 {
         i.handle(pkt(.move, tool: 0, id: 0, nx: 0.3)); i.handle(pkt(.up, tool: 0, id: 0, nx: 0.3))
     } == ["move", "rightDown", "rightUp"], "the finger left over after a two-finger gesture doesn't start a drag")
 
+    muteSelfTests(expect)
+
     if failures == 0 {
-        print("selftest: OK (touch v2 parse, audio wire format, UDP fragmentation, discovery reply parse, eraser key, touch gestures)")
+        print("selftest: OK (touch v2 parse, audio wire format, UDP fragmentation, discovery reply parse, eraser key, touch gestures, mute hold)")
         return 0
     }
     print("selftest: \(failures) failure(s)")
     return 1
+}
+
+// "Mute Mac speakers" against fake output devices: what we muted comes back,
+// what the user muted stays muted, whatever is plugged in meanwhile.
+private func muteSelfTests(_ expect: (Bool, String) -> Void) {
+    final class Fake {
+        var muted: [AudioObjectID: Bool?] = [:]  // inner nil = no mute control
+        var uids: [AudioObjectID: String] = [:]
+        var current: AudioObjectID?
+        var writes = 0
+        var marker: [String] = []
+        var mutedWhenMarked: Bool?
+        lazy var hold = MuteHold(devices: MuteDevices(
+            current: { self.current },
+            isMuted: { self.muted[$0] ?? nil },
+            setMuted: { device, mute in
+                guard let state = self.muted[device], state != nil else { return false }
+                self.muted[device] = .some(mute)
+                self.writes += 1
+                return true
+            },
+            uid: { self.uids[$0] },
+            find: { uid in self.uids.first { $0.value == uid && self.muted[$0.key] != nil }?.key }
+        ), willMute: { keys in
+            self.marker = keys
+            self.mutedWhenMarked = self.current.flatMap { self.muted[$0] ?? nil }
+        })
+        func isMuted(_ device: AudioObjectID) -> Bool? { muted[device] ?? nil }
+        init(_ devices: [(AudioObjectID, String, Bool?)]) {
+            for (id, uid, state) in devices { muted[id] = .some(state); uids[id] = uid }
+            current = devices.first?.0
+        }
+    }
+
+    var f = Fake([(1, "speakers", false)])
+    expect(f.hold.begin() && f.isMuted(1) == true, "mute: speakers muted while streaming")
+    expect(f.marker == ["speakers"] && f.mutedWhenMarked == false, "mute: crash marker is written before the mute")
+    f.muted[1] = .some(false)  // volume key
+    expect(f.hold.assertMuted() && f.isMuted(1) == true, "mute: a volume key doesn't bring the sound back")
+    let writes = f.writes
+    f.hold.assertMuted(); f.hold.assertMuted()
+    expect(f.writes == writes, "mute: nothing is written when it is already muted (no listener loop)")
+    expect(f.hold.end() && f.isMuted(1) == false, "mute: Stop un-mutes")
+    expect(!f.hold.assertMuted() && f.isMuted(1) == false, "mute: a late check after Stop can't mute again")
+    expect(!f.hold.end(), "mute: a second Stop does nothing")
+
+    f = Fake([(1, "speakers", true)])
+    expect(f.hold.begin() && f.marker.isEmpty, "mute: already muted by the user, nothing to restore after a crash")
+    f.muted[1] = .some(false); f.hold.assertMuted()
+    expect(f.isMuted(1) == true, "mute: a volume key is still held off")
+    expect(!f.hold.end() && f.isMuted(1) == true, "mute: the user's own mute survives Stop")
+
+    f = Fake([(1, "speakers", false), (2, "headphones", false), (3, "bluetooth", true)])
+    _ = f.hold.begin()
+    f.current = 2; f.hold.assertMuted()
+    f.current = 3; f.hold.assertMuted()
+    expect(f.isMuted(2) == true && f.marker == ["speakers", "headphones"], "mute: follows a switch of the output")
+    _ = f.hold.end()
+    expect(f.isMuted(1) == false && f.isMuted(2) == false, "mute: every output we muted is un-muted on Stop")
+    expect(f.isMuted(3) == true, "mute: an output the user had muted stays muted")
+
+    f = Fake([(1, "speakers", false), (2, "headphones", false)])
+    _ = f.hold.begin()
+    f.current = 2; f.hold.assertMuted()
+    f.muted[2] = nil; f.uids[2] = nil                    // unplugged...
+    f.muted[9] = .some(true); f.uids[9] = "headphones"   // ...and back under a new id, still muted
+    f.current = 9; f.hold.assertMuted()
+    _ = f.hold.end()
+    expect(f.isMuted(9) == false, "mute: a replugged output is found again and un-muted")
+
+    f = Fake([(1, "hdmi", nil), (2, "speakers", false)])
+    expect(!f.hold.begin() && f.writes == 0, "mute: an output without a mute control is reported")
+    f.current = 2
+    expect(f.hold.assertMuted() && f.isMuted(2) == true, "mute: takes hold once the output can be muted")
+    expect(f.hold.end() && f.isMuted(2) == false, "mute: and is given back")
+
+    let text = LocalMute.markerText(pid: 4242, devices: ["BuiltInSpeakerDevice", "AA-BB:output"])
+    expect(LocalMute.parseMarker(text) == (4242, ["BuiltInSpeakerDevice", "AA-BB:output"]), "mute marker round trip")
+    expect(LocalMute.parseMarker("4242") == (4242, []), "mute marker with only a PID (0.12.0 dev builds)")
+    expect(LocalMute.parseMarker("") == (nil, []), "empty mute marker (up to 0.10.0)")
 }

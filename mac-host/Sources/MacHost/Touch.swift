@@ -409,7 +409,7 @@ final class TouchBridge {
         // once, with the system prompt, instead of "touch mysteriously dead".
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         if !AXIsProcessTrustedWithOptions(options) {
-            print("Touch: Accessibility permission not granted yet — tablet touches " +
+            print("Touch: Accessibility permission not granted yet - tablet touches " +
                   "will not move the cursor until it is (System Settings > Privacy & " +
                   "Security > Accessibility; grant the app that launched MacHost).")
         }
@@ -438,7 +438,7 @@ final class TouchBridge {
                 continue
             }
             currentFd = fd
-            print("Touch: connected — tablet touches control the Mac\(key != nil ? " (encrypted)" : "").")
+            print("Touch: connected - tablet touches control the Mac\(key != nil ? " (encrypted)" : "").")
             announced = false
             if key != nil {
                 encryptedReadLoop(fd)

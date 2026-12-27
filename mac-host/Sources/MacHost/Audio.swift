@@ -83,10 +83,9 @@ final class AudioBridge {
 
     func start() {
         if muteLocal {
-            if LocalMute.set(true) {
-                LocalMute.writeMarker()
-                print("Desktop audio: Mac output muted (sound plays on the tablet only).")
-            }
+            print(LocalMute.begin()
+                ? "Desktop audio: Mac output muted (sound plays on the tablet only)."
+                : "Desktop audio: this sound output can't be muted, so the Mac plays the sound too.")
         }
         let thread = Thread { [weak self] in self?.run() }
         thread.name = "audio-bridge"
@@ -102,9 +101,9 @@ final class AudioBridge {
             shutdown(currentFd, SHUT_RDWR)
         }
         if muteLocal {
-            _ = LocalMute.set(false)
-            LocalMute.removeMarker()
-            print("Desktop audio: Mac output un-muted.")
+            print(LocalMute.end()
+                ? "Desktop audio: Mac output un-muted."
+                : "Desktop audio: Mac output left as it was.")
         }
     }
 
@@ -233,7 +232,7 @@ final class AudioBridge {
                 // Volume keys un-mute the endpoint; re-assert like Windows.
                 if muteLocal, Date().timeIntervalSince(lastMuteAssert) > 0.5 {
                     lastMuteAssert = Date()
-                    _ = LocalMute.set(true)
+                    LocalMute.reassert()
                 }
 
                 guard let packet else { continue }
@@ -304,59 +303,6 @@ final class AudioBridge {
         while !stopped.isSet && Date() < deadline {
             Thread.sleep(forTimeInterval: 0.1)
         }
-    }
-}
-
-// Mute/unmute the default output device (CoreAudio), with a marker file so a
-// force-killed host doesn't leave the Mac silent: written while muted, deleted
-// on restore, checked at next startup by restoreLocalMuteIfNeeded().
-enum LocalMute {
-    private static var markerURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory,
-                                           in: .userDomainMask)[0]
-            .appendingPathComponent("ExtendedDisplay", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("local-muted.flag")
-    }
-
-    private static func defaultOutputDevice() -> AudioObjectID? {
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain)
-        var device = AudioObjectID(0)
-        var size = UInt32(MemoryLayout<AudioObjectID>.size)
-        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject),
-                                                &address, 0, nil, &size, &device)
-        return status == noErr && device != 0 ? device : nil
-    }
-
-    @discardableResult
-    static func set(_ mute: Bool) -> Bool {
-        guard let device = defaultOutputDevice() else { return false }
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyMute,
-            mScope: kAudioObjectPropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain)
-        var value: UInt32 = mute ? 1 : 0
-        return AudioObjectSetPropertyData(device, &address, 0, nil,
-                                          UInt32(MemoryLayout<UInt32>.size), &value) == noErr
-    }
-
-    static func writeMarker() {
-        try? Data().write(to: markerURL)
-    }
-
-    static func removeMarker() {
-        try? FileManager.default.removeItem(at: markerURL)
-    }
-
-    // Self-heal: if a prior run muted the Mac and died before restoring.
-    static func restoreIfNeeded() {
-        guard FileManager.default.fileExists(atPath: markerURL.path) else { return }
-        _ = set(false)
-        removeMarker()
-        print("Desktop audio: restored the Mac's muted output from a previous run.")
     }
 }
 

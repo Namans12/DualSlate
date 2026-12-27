@@ -41,14 +41,14 @@ struct LauncherApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        WindowGroup("Extended Display") {
+        WindowGroup("DualSlate") {
             ContentView(model: AppModel.shared)
         }
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}  // single window: no File > New
             CommandGroup(after: .appInfo) {
-                Button("Uninstall Extended Display…") { AppModel.shared.confirmingUninstall = true }
+                Button("Uninstall DualSlate…") { AppModel.shared.confirmingUninstall = true }
             }
         }
     }

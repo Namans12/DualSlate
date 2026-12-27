@@ -83,7 +83,7 @@ final class LaunchSession {
     private func run() -> SessionResult {
         let s = config.settings
         let args = hostArguments(for: s, extra: config.extraArguments)
-        log.write("=== Extended Display launch \(ISO8601DateFormatter().string(from: Date())) ===")
+        log.write("=== DualSlate launch \(ISO8601DateFormatter().string(from: Date())) ===")
         log.note("MacHost arguments: \(args.joined(separator: " "))\(config.pairingCode != nil ? " (EXTDISPLAY_KEY set)" : "")")
 
         if s.connection == .usb {
@@ -195,7 +195,7 @@ final class LaunchSession {
                     // An older receiver may still work; with none installed there is nothing to stream to.
                     if installed == nil {
                         return fail("Installing the receiver app failed.",
-                                    hint: "Check the tablet for an install prompt, or sideload ExtendedDisplayReceiver.apk.")
+                                    hint: "Check the tablet for an install prompt, or install the DualSlate tablet app from the GitHub release.")
                     }
                 }
             } else if installed == nil {

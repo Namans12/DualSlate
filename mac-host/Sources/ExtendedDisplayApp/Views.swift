@@ -144,7 +144,7 @@ struct ContentView: View {
                 .font(.caption)
                 .help("Remove the app together with its permissions, settings, pairing code and log.")
         }
-        .alert("Uninstall Extended Display?", isPresented: $model.confirmingUninstall) {
+        .alert("Uninstall DualSlate?", isPresented: $model.confirmingUninstall) {
             Button("Uninstall", role: .destructive) { model.uninstall() }
             Button("Cancel", role: .cancel) {}
         } message: {

@@ -118,15 +118,15 @@ struct HostStatusParser {
         var pane: String?
         if pairingMismatch {
             return HostStatus(line: StatusLine(kind: .error, text: "The tablet has a different pairing code."),
-                              hint: "Type the pairing code shown above into the code box at the top of the tablet's screen.")
+                              hint: "Type the pairing code shown above into the code prompt on the tablet.")
         }
         if touchAuthFailed {
             hint = "Touch was rejected: the pairing code on the tablet doesn't match."
         } else if phase == .unreachable && noRoute {
-            hint = "Allow Extended Display under System Settings > Privacy & Security > Local Network."
+            hint = "Allow DualSlate under System Settings > Privacy & Security > Local Network."
             pane = PrivacyPane.localNetwork
         } else if accessibilityMissing {
-            hint = "Touch needs Accessibility: enable Extended Display under System Settings > " +
+            hint = "Touch needs Accessibility: enable DualSlate under System Settings > " +
                    "Privacy & Security > Accessibility, then Stop and Start again."
             pane = PrivacyPane.accessibility
         } else if udpDropping && phase == .streaming {
@@ -146,7 +146,7 @@ struct HostStatusParser {
             line = StatusLine(kind: .working, text: text)
         case .unreachable:
             let text = modeLabel == "USB"
-                ? "Tablet not reachable. Open the Extended Display app on the tablet."
+                ? "Tablet not reachable. Open the DualSlate app on the tablet."
                 : "Tablet not reachable. Open the app on the tablet, same network?"
             line = StatusLine(kind: .warn, text: text)
         case .streaming:
@@ -169,7 +169,7 @@ struct HostStatusParser {
     static func describeError(_ message: String) -> HostStatus {
         if message.contains("TCC") || message.contains("-3801") {
             return .make(.error, "Screen Recording permission is missing.",
-                         hint: "Enable Extended Display under System Settings > Privacy & Security > " +
+                         hint: "Enable DualSlate under System Settings > Privacy & Security > " +
                                "Screen & System Audio Recording, then Start again.",
                          settingsPane: PrivacyPane.screenRecording)
         }

@@ -188,7 +188,7 @@ func runSelfTests() -> Int32 {
         "Virtual display online: 2960x1848@60 (id 7)",
         "Capture: virtual display (extended desktop)",
         "Encode: H.264 VideoToolbox, 2960x1848 @ 60 FPS",
-        "Touch: connected — tablet touches control the Mac.",
+        "Touch: connected - tablet touches control the Mac.",
         "Connecting to 127.0.0.1:5000",
         "Streaming. Press Ctrl+C to stop.",
     ]
@@ -203,18 +203,18 @@ func runSelfTests() -> Int32 {
     expect(text("Wi-Fi", ["No tablet found yet; retrying. (Same Wi-Fi network? App open?)"]).hasPrefix("Searching for the tablet"), "searching")
     expect(text("Wi-Fi", ["Found tablet: Samsung SM-X910 at 192.168.1.50"]) == "Found Samsung SM-X910, connecting…", "found tablet")
     expect(run("USB", ["Tablet not reachable (Could not connect to 127.0.0.1:5000 — Connection refused); retrying every 2s — is the app open on the tablet?"]).line.kind == .warn, "unreachable warns")
-    expect(text("USB", ["Tablet not reachable (x); retrying"]).contains("Open the Extended Display app"), "unreachable over USB")
+    expect(text("USB", ["Tablet not reachable (x); retrying"]).contains("Open the DualSlate app"), "unreachable over USB")
     expect(run("Wi-Fi", ["Tablet not reachable (Could not connect to 10.0.0.9:5000 — No route to host); retrying"]).hint?.contains("Local Network") == true, "Local Network hint")
     expect(run("Wi-Fi", ["Tablet not reachable (Could not connect — Connection refused); retrying"]).hint == nil, "no Local Network hint for a plain refusal")
     expect(text("USB", usbStream + ["Stream ended (tablet disconnected or app closed). Reconnecting…"]) == "Reconnecting…  (USB)", "stream ended → reconnecting")
     expect(text("USB", usbStream + ["Stream ended (x). Reconnecting…", "Reconnecting to 127.0.0.1:5000…", "Reconnected. Streaming."]).hasPrefix("Streaming"), "reconnected → streaming")
     expect(run("USB", usbStream + ["Touch: Accessibility permission not granted yet — tablet touches will not move the cursor"]).hint?.contains("Accessibility") == true, "Accessibility hint")
     expect(run("USB", usbStream + ["Touch pairing/auth failed - check the code on the tablet."]).hint?.contains("pairing code") == true, "touch auth failure hint")
-    let mismatch = "Pairing code mismatch — the tablet keeps closing the encrypted stream. Enter this Mac's pairing code on the tablet (it shows a code box at the top of the screen); MacHost keeps retrying."
+    let mismatch = "Pairing code mismatch - the tablet keeps closing the encrypted stream. Enter this Mac's pairing code in the code prompt on the tablet; MacHost keeps retrying."
     expect(run("USB", usbStream + [mismatch]).line.kind == .error, "pairing mismatch is an error status")
     expect(run("USB", usbStream + [mismatch]).line.text.contains("different pairing code"), "pairing mismatch text")
     expect(run("USB", usbStream + [mismatch, "Reconnected. Streaming."]).line.kind == .ok, "pairing mismatch clears once streaming resumes")
-    expect(run("USB", usbStream + ["Touch pairing/auth failed - check the code on the tablet.", "Touch: connected — tablet touches control the Mac (encrypted)."]).hint == nil, "touch auth hint clears when connected")
+    expect(run("USB", usbStream + ["Touch pairing/auth failed - check the code on the tablet.", "Touch: connected - tablet touches control the Mac (encrypted)."]).hint == nil, "touch auth hint clears when connected")
     expect(text("USB", usbStream + ["Stopping."]) == "Stopping…", "stopping")
     let tcc = run("USB", ["Error: The user declined TCCs for application, window, display capture\n"])
     expect(tcc.line.kind == .error && tcc.line.text.contains("Screen Recording") && tcc.hint?.contains("Screen") == true, "TCC error → Screen Recording message")
