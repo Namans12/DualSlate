@@ -1,6 +1,6 @@
 # DualSlate
 
-**Extended Display for Android tablets.** Turn an Android tablet into a true **extended display** (not a mirror) for a Windows PC or Mac — at the tablet's **native resolution, 120 Hz, with HDR10**, over **USB or Wi-Fi**, with **touch and S Pen** control of the PC and optional **desktop audio**.
+**Extended Display for Android tablets.** Turn an Android tablet into a true **extended display** (not a mirror) for a Windows PC or Mac — at the tablet's **native resolution at 60 fps, or 1920×1200 at 120 fps**, over **USB or Wi-Fi**, with **touch and S Pen** control of the PC and optional **desktop audio**.
 
 Built and verified on a Samsung Galaxy Tab S9 Ultra (2960×1848) + Windows 11.
 
@@ -18,7 +18,7 @@ The GUI just drives `ExtendedDisplaySender.exe`, which you can also run directly
 
 ```powershell
 ExtendedDisplaySender.exe              # auto: USB if plugged, else Wi-Fi
-ExtendedDisplaySender.exe --hdr        # HDR10 (10-bit, auto-enables Windows HDR)
+ExtendedDisplaySender.exe --hdr        # HDR10, experimental (see Fixes.md)
 ExtendedDisplaySender.exe --hevc       # H.265 (sharper at high resolution)
 ExtendedDisplaySender.exe --wifi --udp # wireless, low-latency UDP video
 ExtendedDisplaySender.exe --audio      # also play PC sound on the tablet
@@ -36,10 +36,10 @@ What the Mac host does: a native extended display at 2960×1848 and a real 60 fp
 
 | | |
 |---|---|
-| **Display** | Clean single virtual monitor at native 2960×1848, **120 Hz**, **HDR10** — via the VirtualDrivers IddCx driver. The screen exists only while streaming; your other monitors are never moved or changed. One admin prompt when you open the app (it loads the driver). |
+| **Display** | Clean single virtual monitor at native 2960×1848, **120 Hz** (HDR10 is experimental: [why](Fixes.md)) — via the VirtualDrivers IddCx driver. The screen exists only while streaming; your other monitors are never moved or changed. One admin prompt when you open the app (it loads the driver). |
 | **Codecs** | H.264 + **HEVC** (HDR uses HEVC Main10). Encoder auto-ladder: NVENC → Intel QSV → AMD AMF → **Media Foundation** → x264/x265, so it works on any GPU. |
 | **Transport** | **USB** (adb) and **Wi-Fi** with zero-config discovery. Video over reliable TCP or low-latency **UDP**; touch always on reliable TCP. |
-| **Input** | Multi-touch, two-finger scroll/pinch, long-press right-click, and **S Pen** with pressure / hover / eraser → injected as real Windows touch + pen. |
+| **Input** | Multi-touch, two-finger scroll/pinch, long-press right-click, and **S Pen** with pressure / hover → injected as real Windows touch + pen. |
 | **Audio** | Optional **desktop audio** (PC → tablet) via WASAPI loopback → the tablet's speakers. No extra driver; encrypted with the rest of the link when paired. Optional "Mute PC speakers" makes sound play on the tablet only (captured with process loopback, so muting keeps full audio; Windows 10 2004+). |
 | **Security** | Optional **PIN pairing + AES-256-GCM** on every channel (video, touch, audio) for untrusted Wi-Fi — see [SECURITY.md](SECURITY.md). |
 
