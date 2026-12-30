@@ -238,17 +238,24 @@ final class TcpWriter {
         defer { freeaddrinfo(first) }
 
         var connected = false
+        var failure: Int32 = 0
         var cursor: UnsafeMutablePointer<addrinfo>? = first
-        while let candidate = cursor {
-            if connect(fd, candidate.pointee.ai_addr, candidate.pointee.ai_addrlen) == 0 {
-                connected = true
-                break
-            }
+        while let candidate = cursor, !connected {
+            failure = TcpWriter.connect(fd, candidate.pointee.ai_addr, candidate.pointee.ai_addrlen)
+            connected = failure == 0
             cursor = candidate.pointee.ai_next
         }
 
+        if connected {
+            // A stalled link (Wi-Fi gone mid-stream) used to block the encoder's
+            // write forever, and with it Stop. Now the write fails after 5 s,
+            // which ends the session like any disconnect.
+            var timeout = timeval(tv_sec: 5, tv_usec: 0)
+            setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+        }
+
         guard connected else {
-            let reason = String(cString: strerror(errno))
+            let reason = String(cString: strerror(failure))
             close(fd)
             // "No route to host" on a LAN peer usually means macOS Local Network
             // privacy (System Settings > Privacy & Security > Local Network).
@@ -258,6 +265,46 @@ final class TcpWriter {
 
     deinit {
         close(fd)
+    }
+
+    // connect() with a 3 s limit that also gives up as soon as MacHost is
+    // stopping. A blocking connect to a tablet that has left the network can
+    // hang for over a minute. Returns 0 or an errno.
+    private static func connect(_ fd: Int32, _ address: UnsafePointer<sockaddr>, _ length: socklen_t) -> Int32 {
+        let flags = fcntl(fd, F_GETFL)
+        _ = fcntl(fd, F_SETFL, flags | O_NONBLOCK)
+        defer { _ = fcntl(fd, F_SETFL, flags) }
+        if Darwin.connect(fd, address, length) == 0 { return 0 }
+        guard errno == EINPROGRESS else { return errno }
+        let deadline = Date(timeIntervalSinceNow: 3)
+        while !g_stop.isSet && Date() < deadline {
+            var pfd = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
+            let ready = poll(&pfd, 1, 200)
+            if ready < 0 && errno != EINTR { return errno }
+            if ready > 0 {
+                var error: Int32 = 0
+                var size = socklen_t(MemoryLayout<Int32>.size)
+                getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &size)
+                return error
+            }
+        }
+        return g_stop.isSet ? EINTR : ETIMEDOUT
+    }
+
+    // The tablet never writes on the video socket, so a readable end-of-file
+    // means it closed the connection. Writes alone can't tell on a still
+    // screen: nothing is sent then, so a tablet that restarted went unnoticed
+    // until something changed on the display.
+    // Makes any write in progress (or still queued in the encoder) fail at
+    // once, so ending a session never waits out the send timeout per frame.
+    func abort() {
+        shutdown(fd, SHUT_RDWR)
+    }
+
+    func peerClosed() -> Bool {
+        var byte: UInt8 = 0
+        let n = recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT)
+        return n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)
     }
 
     // Smoothed round-trip time and bytes still queued in the kernel send buffer
@@ -324,6 +371,17 @@ final class VideoSender {
     func linkStats() -> (rttMs: Int, queuedBytes: Int)? {
         if case .tcp(let writer, _) = transport { return writer.linkStats() }
         return nil
+    }
+
+    func abort() {
+        alive.clear()
+        if case .tcp(let writer, _) = transport { writer.abort() }
+    }
+
+    // TCP only; UDP has no connection to lose.
+    func peerClosed() -> Bool {
+        if case .tcp(let writer, _) = transport { return writer.peerClosed() }
+        return false
     }
 
     // Access-unit delimiters, start code included (H.264 type 9, HEVC type 35;
@@ -606,10 +664,19 @@ final class AnnexBEncoder {
     }
 }
 
-final class ScreenCaptureHost: NSObject, SCStreamOutput {
+final class ScreenCaptureHost: NSObject, SCStreamOutput, SCStreamDelegate {
     private let encoder: AnnexBEncoder
     private let audioSink: ((CMSampleBuffer) -> Void)?
     private var stream: SCStream?
+    // Called if macOS ends the capture by itself (a display reconfiguration,
+    // the sharing indicator's Stop): the supervisor then restarts the session
+    // instead of streaming a frozen picture while saying "Streaming".
+    var onStopped: (() -> Void)?
+
+    func stream(_ stream: SCStream, didStopWithError error: Error) {
+        print("Screen capture stopped by macOS (\(error.localizedDescription)); restarting.")
+        onStopped?()
+    }
 
     // ScreenCaptureKit only delivers a frame when the screen changes, so a
     // still desktop sends nothing. Two things go wrong if we leave it there:
@@ -654,7 +721,7 @@ final class ScreenCaptureHost: NSObject, SCStreamOutput {
             configuration.excludesCurrentProcessAudio = true
         }
 
-        let stream = SCStream(filter: filter, configuration: configuration, delegate: nil)
+        let stream = SCStream(filter: filter, configuration: configuration, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: frameQueue)
         if audioSink != nil {
             try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: DispatchQueue(label: "audio.frames"))
@@ -742,10 +809,26 @@ final class ScreenCaptureHost: NSObject, SCStreamOutput {
 // async contexts, and the loop polls g_stop between short sleeps anyway.
 var g_signalSources: [DispatchSourceSignal] = []
 
+// When the launcher app starts MacHost and then crashes or is force-quit,
+// MacHost is re-parented to launchd and would keep streaming (virtual display,
+// mute) with nobody to stop it. Started from a shell, the parent is the shell.
+let g_initialParent = getppid()
+func stopIfParentGone() {
+    if g_initialParent != 1 && getppid() != g_initialParent && !g_stop.isSet {
+        print("The app that started MacHost has gone; stopping.")
+        g_stop.set()
+    }
+}
+
 func installSignalHandlers() {
     for sig in [SIGINT, SIGTERM] {
         signal(sig, SIG_IGN)
-        let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+        // Not the main queue: main() runs on the main thread and blocks there
+        // (the discovery loop, a connect to an unreachable tablet), and a
+        // main-queue handler then never ran - Stop and Ctrl+C were ignored
+        // until the launcher force-killed us, skipping teardown (a "Mute Mac
+        // speakers" mute was left on). Setting the flag is thread-safe.
+        let source = DispatchSource.makeSignalSource(signal: sig, queue: .global(qos: .userInitiated))
         source.setEventHandler { g_stop.set() }
         source.activate()
         g_signalSources.append(source)
@@ -769,7 +852,10 @@ struct MacHostMain {
                           "app under System Settings > Privacy & Security > Local Network.")
                     announced = true
                 }
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                for _ in 0..<10 where !g_stop.isSet {
+                    try? await Task.sleep(nanoseconds: 200_000_000)
+                    stopIfParentGone()
+                }
             }
         }
         return nil  // stopping
@@ -974,6 +1060,7 @@ struct MacHostMain {
                 let host = ScreenCaptureHost(
                     encoder: encoder,
                     audioSink: audioBridge.map { bridge in { bridge.enqueue($0) } })
+                host.onStopped = { [videoSender] in videoSender.alive.clear() }
                 try await host.start(display: selection.display, width: encodeWidth,
                                      height: encodeHeight, fps: options.fps)
                 let connectedAt = Date()
@@ -985,6 +1072,8 @@ struct MacHostMain {
                 // Wait until the tablet drops the stream (TCP only) or the user quits.
                 while !g_stop.isSet && videoSender.alive.isSet {
                     try? await Task.sleep(nanoseconds: 200_000_000)
+                    if videoSender.peerClosed() { videoSender.alive.clear() }
+                    stopIfParentGone()
                     if diagTraceOn, let link = videoSender.linkStats() {
                         diagTrace("NET rtt=\(link.rttMs)ms queued=\(link.queuedBytes)B")
                     }
@@ -996,6 +1085,7 @@ struct MacHostMain {
                         print("Reconnected. Streaming.")
                     }
                 }
+                videoSender.abort()  // unblock a stalled write before stopping capture
                 await host.stop()
                 encoder.finish()  // flush the session before its reference drops
                 if !g_stop.isSet {

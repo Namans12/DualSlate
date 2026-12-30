@@ -74,8 +74,29 @@
   the tablet's home screen (USB), touch, two-finger scroll and right-click, S Pen pressure and hover,
   desktop audio, encrypted pairing with a wrong code, the right code and a saved code, and two sessions
   in a row.
+- **Fixed (from a code audit, each reproduced first):**
+  - Stop and Ctrl+C were ignored while the host searched for the tablet or connected to one that had
+    left the network (still running 15 s later), so the app had to force-kill it and a "Mute Mac
+    speakers" mute stayed on. The stop signal is now handled off the blocked thread, and a connect
+    gives up after 3 s. Now: stopped within 0.5 s, sound restored.
+  - A stalled link (Wi-Fi gone mid-stream) blocked the encoder's writes forever, and Stop with it. Writes
+    now time out after 5 s, and ending a session closes the socket first: Stop took 0.25 s in a test
+    with a receiver that never reads.
+  - A tablet that closed the app while the Mac's screen was still went unnoticed until something changed
+    on the display. Now noticed in 0.3 s and reconnected.
+  - If macOS ends the screen capture itself, the host restarts the session instead of showing a frozen
+    picture.
+  - If the DualSlate app crashes or is force-quit, the host it started now stops by itself (0.5 s) instead
+    of streaming on with nobody to stop it.
+  - A malformed touch packet (NaN or huge coordinates) could crash the host during a two-finger scroll;
+    coordinates are now clamped.
 - **Not done:** UDP parity on the Mac (the Mac app streams Wi-Fi over TCP by default; its UDP option
   works as before without parity).
+- **Known, not fixed (they need a change on all three apps or are rare):** an attacker who recorded an
+  encrypted session could replay its touch input to the Mac; video and touch nonces use a 3-byte random
+  prefix per connection, so a repeat becomes likely after thousands of connections; Wi-Fi UDP keyframes
+  are counted in frames, so a still screen can stay corrupted after loss; headphones unplugged during a
+  muted stream can stay muted. The DMG is built for Apple silicon only.
 
 ## v0.11.0 — 2026-11-20 (receiver v10 built + Windows host reworked, verified on device)
 

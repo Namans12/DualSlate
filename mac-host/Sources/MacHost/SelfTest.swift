@@ -56,6 +56,13 @@ func runSelfTests() -> Int32 {
     overPressure[10] = 0x07
     overPressure[11] = 0xD0  // 2000
     expect(parseTouchPacket(overPressure)?.pressure == 1024, "pressure clamped to 1024")
+    // Malformed coordinates (NaN, infinity, out of range) are clamped, never passed on.
+    for (bits, want) in [(Float.nan.bitPattern, Float(0)), (Float.infinity.bitPattern, 0), (Float(7).bitPattern, 1), (Float(-3).bitPattern, 0)] {
+        var bad = golden
+        for i in 0..<4 { bad[12 + i] = UInt8((bits >> (24 - 8 * UInt32(i))) & 0xff); bad[16 + i] = bad[12 + i] }
+        let p = parseTouchPacket(bad)
+        expect(p?.nx == want && p?.ny == want, "touch coordinate \(bits) clamped to \(want)")
+    }
 
     // Audio wire format: header layout and float→S16 conversion.
     let header = audioHeader(rate: 48000, encrypted: true, delayMs: 40)

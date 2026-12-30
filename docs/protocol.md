@@ -27,6 +27,14 @@ UDP packets -> reassembler ─────────┴-> NAL queue -> MediaCo
 The app listens on both TCP and UDP port 5000 and decodes whichever arrives, so
 the host picks the transport (USB/TCP for reliability, Wi-Fi/UDP for latency).
 
+**Frame-end delimiter (plaintext TCP).** On the raw byte stream the receiver only
+knows a NAL has ended when the next start code arrives. Both hosts therefore
+append an access-unit delimiter right after each frame - H.264
+`00 00 00 01 09 F0`, HEVC `00 00 00 01 46 01 50` - and the receiver (0.12.0 and
+later) hands a complete delimiter on at once, so the frame decodes without
+waiting for the next one. Older receivers see it at the start of the next frame,
+where it is valid. Encrypted TCP and UDP carry whole NALs and need none.
+
 ### Encrypted video (TCP)
 
 When paired, the sender proxies ffmpeg and sends a 4-byte plaintext marker `EXVE`
