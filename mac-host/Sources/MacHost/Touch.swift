@@ -45,6 +45,10 @@ func beU64(_ bytes: [UInt8], _ offset: Int) -> UInt64 {
     UInt64(beU32(bytes, offset)) << 32 | UInt64(beU32(bytes, offset + 4))
 }
 
+func unitClamp(_ value: Float) -> Float {
+    value.isFinite ? min(max(value, 0), 1) : 0
+}
+
 func parseTouchPacket(_ bytes: [UInt8]) -> TouchPacket? {
     guard bytes.count == TouchPacket.byteCount,
           beU32(bytes, 0) == TouchPacket.magic,
@@ -58,8 +62,10 @@ func parseTouchPacket(_ bytes: [UInt8]) -> TouchPacket? {
         pointerId: bytes[8],
         pointerCount: bytes[9],
         pressure: min(beU16(bytes, 10), 1024),
-        nx: Float(bitPattern: beU32(bytes, 12)),
-        ny: Float(bitPattern: beU32(bytes, 16)),
+        // Clamped and NaN-free: a malformed packet must not crash the host
+        // (a NaN or huge value reached an Int32 conversion in scrolling).
+        nx: unitClamp(Float(bitPattern: beU32(bytes, 12))),
+        ny: unitClamp(Float(bitPattern: beU32(bytes, 16))),
         timestampUs: beU64(bytes, 20)
     )
 }
